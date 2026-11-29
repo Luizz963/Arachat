@@ -775,7 +775,7 @@ export function WhatsAppPanel() {
             <div className="avatar me">{me?.initials ?? 'WA'}</div>
           )}
           <div className="conn-meta">
-            <strong>{me?.name ?? 'WhatsApp'}</strong>
+            <strong>{me?.name ?? 'Chat Zap'}</strong>
             <span className={`conn-status is-${status}`}>
               <i />
               {statusLabel(status)}
