@@ -1,4 +1,4 @@
-export type ConnectionStatus = 'idle' | 'qr' | 'connecting' | 'ready' | 'offline'
+export type ConnectionStatus = 'idle' | 'connecting' | 'ready' | 'offline'
 
 export type MeUser = {
   id: string
@@ -24,7 +24,7 @@ export type Contact = {
 }
 
 export type PollOption = {
-  /** WhatsApp's localId for the option (what a vote refers to). */
+  /** The option's number inside the poll (what a vote refers to). */
   id: number
   name: string
   votes: number
@@ -104,7 +104,6 @@ export type ChatProfile = {
 
 export type ConnectionState = {
   status: ConnectionStatus
-  qr: string | null
   me: MeUser | null
 }
 
@@ -115,4 +114,44 @@ export type BlastProgress = {
   error?: string
   index: number
   total: number
+}
+
+export type CommandAction =
+  | 'text'
+  | 'photo'
+  | 'audio'
+  | 'group'
+  | 'mute'
+  | 'unmute'
+  | 'disappearing'
+  | 'block'
+  | 'unblock'
+  | 'archive'
+  | 'unarchive'
+  | 'pin'
+  | 'unpin'
+  | 'call'
+  | 'reply'
+  | 'react'
+  | 'delete'
+  | 'label'
+  | 'forward'
+  | 'star'
+  | 'unstar'
+  | 'edit'
+  | 'pinmsg'
+  | 'unpinmsg'
+  | 'unread'
+  | 'clear'
+  | 'document'
+  | 'contact'
+  | 'poll'
+  | 'sticker'
+  | 'gif'
+  | 'video'
+
+export type CommandFile = {
+  name: string
+  mimetype: string
+  data: string
 }

@@ -3,21 +3,13 @@ import { Server } from 'socket.io'
 import { decide, testAiSettings, withStatus, type AgentContext } from './agent.ts'
 import { readAiSettings, saveAiSettings, type AiSettingsInput } from './ai-settings.ts'
 import { APP_ORIGINS, isAllowedOrigin } from './origin.ts'
-import type { CommandAction, CommandFile } from './whatsapp.ts'
-
-// `npm run dev:fake` (or `--fake`) swaps in a fake WhatsApp with invented chats, for safe testing.
-// The real module is only loaded when needed, so the fake never opens your WhatsApp session.
-const FAKE = process.argv.includes('--fake') || process.env.FAKE_WHATSAPP === '1'
-type WhatsAppApi = typeof import('./whatsapp.ts')
-// Typed as the real module: the build fails if the fake ever stops matching it.
-const wa: WhatsAppApi = FAKE ? await import('./fake-whatsapp.ts') : await import('./whatsapp.ts')
-const {
-  destroyWhatsApp,
+import type { CommandAction, CommandFile } from './types.ts'
+import {
+  chatEvents,
   exportHistory,
   fetchMessageMedia,
   getState,
   groupAction,
-  hydrateCache,
   listChats,
   listMessages,
   listPhotos,
@@ -28,32 +20,27 @@ const {
   logout,
   markRead,
   messageInfo,
-  votePoll,
   openNumber,
   postStatus,
   reportChat,
-  runWhatsAppCommand,
+  runCommand,
   searchMessages,
   sendBlast,
   sendChatFile,
   sendText,
   sendTyping,
   startCall,
-  startWhatsApp,
-  watchChat,
-  waEvents,
-} = wa
-if (FAKE) console.log('[fake] Servidor em MODO TESTE: usando o WhatsApp de mentira (server/fake-whatsapp.ts)')
+  startChats,
+  stopChats,
+  votePoll,
+} from './chats.ts'
 
 const PORT = Number(process.env.PORT || 3001)
-// Only this computer can connect. There's no login on the socket, so listening on every
-// network interface would let anyone on the same Wi-Fi read and send your WhatsApp messages.
+// Only this computer can connect. There's no login on the socket yet, so listening on every
+// network interface would let anyone on the same Wi-Fi read and send your messages.
 const HOST = process.env.HOST || '127.0.0.1'
 
-/**
- * A user-facing error message. Errors thrown inside the WhatsApp page come back with the
- * page's stack trace appended ("msgOf (pptr:evaluate;runPageJob…"), so keep only the first line.
- */
+/** A user-facing error message: only the first line, without "Error:". */
 function errorText(error: unknown, fallback: string) {
   const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
   const first = raw.split('\n')[0]?.replace(/^Error:\s*/, '').trim()
@@ -70,7 +57,7 @@ const io = new Server(httpServer, {
     origin: APP_ORIGINS,
     methods: ['GET', 'POST'],
   },
-  // CORS doesn't cover WebSockets: without this, any open website could use your WhatsApp.
+  // CORS doesn't cover WebSockets: without this, any open website could read and send your messages.
   allowRequest: (req, callback) => callback(null, isAllowedOrigin(req.headers.origin)),
   maxHttpBufferSize: 4e7,
 })
@@ -135,7 +122,7 @@ io.on('connection', (socket) => {
         const message = await sendChatFile(payload.contactId, payload.file, payload.kind, payload.caption || '')
         ack?.({ ok: true, message })
       } catch (error) {
-        console.error('[zap] falha ao enviar arquivo', error)
+        console.error('[arachat] falha ao enviar arquivo', error)
         ack?.({ ok: false, error: errorText(error, 'Falha ao enviar arquivo') })
       }
     },
@@ -180,7 +167,7 @@ io.on('connection', (socket) => {
     ) => {
       try {
         if (!payload?.type) throw new Error('Escolha uma ação')
-        const result = await runWhatsAppCommand({
+        const result = await runCommand({
           type: payload.type,
           contactIds: payload.contactIds ?? [],
           text: payload.text,
@@ -189,7 +176,7 @@ io.on('connection', (socket) => {
         })
         ack?.({ ok: true, ...result })
       } catch (error) {
-        console.error('[zap] ação', error instanceof Error ? error.message : error)
+        console.error('[arachat] ação', error instanceof Error ? error.message : error)
         ack?.({ ok: false, error: errorText(error, 'Falha na ação') })
       }
     },
@@ -251,7 +238,6 @@ io.on('connection', (socket) => {
     const messages = await loadThread(contactId)
     socket.emit('thread', { contactId, messages })
     void markRead(contactId)
-    watchChat(contactId)
     ack?.({ ok: true, messages })
   })
 
@@ -394,26 +380,24 @@ io.on('connection', (socket) => {
   )
 })
 
-waEvents.on('state', (state) => io.emit('state', state))
-waEvents.on('chats', (chats) => io.emit('chats', chats))
-waEvents.on('photos', (rows) => io.emit('photos', rows))
-waEvents.on('message', (message) => io.emit('message', message))
-waEvents.on('messages-sync', () => io.emit('snapshot', snapshot()))
-waEvents.on('blast:progress', (progress) => io.emit('blast:progress', progress))
+chatEvents.on('state', (state) => io.emit('state', state))
+chatEvents.on('chats', (chats) => io.emit('chats', chats))
+chatEvents.on('photos', (rows) => io.emit('photos', rows))
+chatEvents.on('message', (message) => io.emit('message', message))
+chatEvents.on('messages-sync', () => io.emit('snapshot', snapshot()))
+chatEvents.on('blast:progress', (progress) => io.emit('blast:progress', progress))
 
 process.on('unhandledRejection', (error) => {
-  console.warn('[zap] promise sem catch', error)
+  console.warn('[arachat] promise sem catch', error)
 })
 
-hydrateCache()
-
 httpServer.listen(PORT, HOST, () => {
-  console.log(`WhatsApp backend em http://${HOST}:${PORT}`)
-  startWhatsApp()
+  console.log(`Servidor do Arachat em http://${HOST}:${PORT}`)
+  void startChats()
 })
 
 async function shutdown() {
-  await destroyWhatsApp()
+  await stopChats()
   process.exit(0)
 }
 

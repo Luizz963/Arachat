@@ -1,4 +1,4 @@
-export type ConnectionStatus = 'idle' | 'qr' | 'connecting' | 'ready' | 'offline'
+export type ConnectionStatus = 'idle' | 'connecting' | 'ready' | 'offline'
 
 export type MeUser = {
   id: string
@@ -24,7 +24,7 @@ export type Contact = {
 }
 
 export type PollOption = {
-  /** WhatsApp's localId for the option (what a vote refers to). */
+  /** The option's number inside the poll (what a vote refers to). */
   id: number
   name: string
   votes: number
@@ -152,7 +152,6 @@ export type CommandMessage = {
 
 export type ConnectionState = {
   status: ConnectionStatus
-  qr: string | null
   me: MeUser | null
 }
 

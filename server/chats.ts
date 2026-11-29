@@ -1,24 +1,22 @@
-// A fake WhatsApp for testing the app safely: same exports as ./whatsapp.ts, but everything
-// lives in memory with invented people, groups and messages. Nothing touches your real
-// WhatsApp account, login (wwebjs_auth) or chat cache (data/cache.json).
+// Arachat's chats. For now everything lives in memory, with invented people, groups and messages,
+// so the app can be used and tested before accounts and the database exist.
+// Restarting the server resets everything.
 //
-// Run with:  npm run dev:fake
-//
-// What it simulates:
+// What the test data simulates:
 //  - 8 people and 5 groups with history, unread chats, a poll, reactions, a quote, a photo, a document
 //  - delivery ticks (sent → delivered → read), "digitando..." and automatic replies in 1:1 chats
 //  - someone in a group reacts 👍 to what you send; group members vote on polls you create
-//  - groups where you are NOT admin refuse changes (like the real WhatsApp)
+//  - groups where you are NOT admin refuse changes
 //  - blocked contacts, leaving a group, "load earlier" (Bruno has a long history)
 //  - a random person writes to you every 2 minutes (to test unread / notifications)
-// Restarting the server resets everything.
 
 import { EventEmitter } from 'node:events'
-import QRCode from 'qrcode'
 import type {
   BlastProgress,
   ChatMessage,
   ChatProfile,
+  CommandAction,
+  CommandFile,
   CommonGroup,
   ConnectionState,
   Contact,
@@ -26,33 +24,29 @@ import type {
   Participant,
   Poll,
 } from './types.ts'
-import type { CommandAction, CommandFile } from './whatsapp.ts'
-import { colorFor, initials, isUsefulJid, renderTemplate, sleep } from './util.ts'
-import { sameMessageId } from '../src/messageIds.ts'
+import { colorFor, initials, renderTemplate, sleep } from './util.ts'
 
-export type { CommandAction, CommandFile }
-
-export const waEvents = new EventEmitter()
+export const chatEvents = new EventEmitter()
 
 const MIN = 60_000
-const ME = { id: '5511900000000@c.us', name: 'Modo teste', initials: 'MT' }
+const ME = { id: 'u_me', name: 'Modo teste', initials: 'MT' }
 
 type Person = { id: string; name: string; phone: string; about: string }
 type GroupInfo = { members: string[]; admins: string[]; description: string; left?: boolean }
 
 const people: Person[] = [
-  { id: '5511911110001@c.us', name: 'Ana Souza', phone: '+5511911110001', about: 'Disponível' },
-  { id: '5511911110002@c.us', name: 'Pedro Lima', phone: '+5511911110002', about: 'No trabalho' },
-  { id: '5511911110003@c.us', name: 'Bruno', phone: '+5511911110003', about: 'Bora!' },
-  { id: '5511911110004@c.us', name: 'André Costa', phone: '+5511911110004', about: 'Dev React' },
-  { id: '5511911110005@c.us', name: 'Érica', phone: '+5511911110005', about: '🌻' },
-  { id: '5511911110006@c.us', name: 'Mãe', phone: '+5511911110006', about: 'Família em primeiro lugar' },
-  { id: '5511911110007@c.us', name: 'José', phone: '+5511911110007', about: 'Corinthians ⚽' },
-  { id: '5511911110008@c.us', name: 'Loja do Bairro', phone: '+5511911110008', about: 'Conta comercial' },
+  { id: 'u_ana', name: 'Ana Souza', phone: '+5511911110001', about: 'Disponível' },
+  { id: 'u_pedro', name: 'Pedro Lima', phone: '+5511911110002', about: 'No trabalho' },
+  { id: 'u_bruno', name: 'Bruno', phone: '+5511911110003', about: 'Bora!' },
+  { id: 'u_andre', name: 'André Costa', phone: '+5511911110004', about: 'Dev React' },
+  { id: 'u_erica', name: 'Érica', phone: '+5511911110005', about: '🌻' },
+  { id: 'u_mae', name: 'Mãe', phone: '+5511911110006', about: 'Família em primeiro lugar' },
+  { id: 'u_jose', name: 'José', phone: '+5511911110007', about: 'Corinthians ⚽' },
+  { id: 'u_loja', name: 'Loja do Bairro', phone: '+5511911110008', about: 'Conta comercial' },
 ]
 const P = Object.fromEntries(people.map((person) => [person.name.split(' ')[0]!.toLowerCase(), person.id])) as Record<string, string>
-const SINDICO = '5511922220000@c.us'
-const nameOf = (id: string) => (id === ME.id ? 'Você' : id === SINDICO ? 'Síndico' : people.find((person) => person.id === id)?.name || `+${id.split('@')[0]}`)
+const SINDICO = 'u_sindico'
+const nameOf = (id: string) => (id === ME.id ? 'Você' : id === SINDICO ? 'Síndico' : people.find((person) => person.id === id)?.name || chats.get(id)?.name || 'Contato')
 
 const chats = new Map<string, Contact>()
 const messages = new Map<string, ChatMessage[]>()
@@ -67,7 +61,7 @@ const timers = new Set<ReturnType<typeof setTimeout>>()
 let ticker: ReturnType<typeof setInterval> | undefined
 let seq = 0
 
-let state: ConnectionState = { status: 'idle', qr: null, me: null }
+let state: ConnectionState = { status: 'idle', me: null }
 
 // ---------- small helpers ----------
 
@@ -81,13 +75,13 @@ function later(ms: number, fn: () => void) {
 
 function setState(patch: Partial<ConnectionState>) {
   state = { ...state, ...patch }
-  waEvents.emit('state', state)
+  chatEvents.emit('state', state)
 }
 
 let chatsTimer: ReturnType<typeof setTimeout> | undefined
 function emitChats() {
   clearTimeout(chatsTimer)
-  chatsTimer = setTimeout(() => waEvents.emit('chats', listChats()), 100)
+  chatsTimer = setTimeout(() => chatEvents.emit('chats', listChats()), 100)
 }
 
 function svgData(svg: string) {
@@ -110,16 +104,19 @@ const LANDSCAPE = svgData(
 
 const DOCUMENT = `data:text/plain;base64,${Buffer.from('Orçamento de teste\n\nItem 1 ..... R$ 100,00\nItem 2 ..... R$ 250,00\n\nArquivo gerado pelo modo teste.').toString('base64')}`
 
-/** Ids shaped like real WhatsApp ones (true_<chat>_<key>[_<sender>]), so the app's id logic is exercised. */
-function newId(chatId: string, fromMe: boolean, author = '') {
+function newId() {
   seq += 1
-  const key = `FAKE${Date.now().toString(36).toUpperCase()}${seq.toString(36).toUpperCase().padStart(3, '0')}`
-  const sender = chatId.endsWith('@g.us') ? `_${fromMe ? ME.id : author}` : ''
-  return `${fromMe ? 'true' : 'false'}_${chatId}_${key}${sender}`
+  return `m_${Date.now().toString(36)}${seq.toString(36).padStart(3, '0')}`
 }
 
+/** Group ids start with "g_", people with "u_". */
 function isGroup(id: string) {
-  return id.endsWith('@g.us')
+  return id.startsWith('g_')
+}
+
+/** Calls don't exist yet: a test link that only says what kind of call it would be. */
+function callLink(video: boolean) {
+  return `arachat://chamada/${video ? 'video' : 'voz'}/TESTE-${Date.now().toString(36)}`
 }
 
 function addChat(id: string, name: string, extra: Partial<Contact> = {}) {
@@ -127,7 +124,7 @@ function addChat(id: string, name: string, extra: Partial<Contact> = {}) {
   const contact: Contact = {
     id,
     name,
-    phone: isGroup(id) ? '' : `+${id.split('@')[0]}`,
+    phone: '',
     initials: initials(name),
     color,
     lastSeen: isGroup(id) ? 'grupo' : 'visto por último hoje',
@@ -160,27 +157,27 @@ function push(message: ChatMessage, options: { emit?: boolean; countUnread?: boo
   const chat = chats.get(message.contactId)
   if (chat) {
     const unread = !message.fromMe && options.countUnread ? (chat.unread ?? 0) + 1 : chat.unread
-    // Like current WhatsApp ("keep chats archived"), new messages don't unarchive a chat.
+    // New messages don't unarchive a chat (archived chats stay archived).
     chats.set(message.contactId, { ...chat, lastAt: Math.max(chat.lastAt, message.at), unread })
     emitChats()
   }
-  if (options.emit !== false) waEvents.emit('message', message)
+  if (options.emit !== false) chatEvents.emit('message', message)
   return message
 }
 
 function patchMessage(contactId: string, id: string, patch: Partial<ChatMessage>) {
   const list = messages.get(contactId) ?? []
-  const current = list.find((item) => sameMessageId(item.id, id))
+  const current = list.find((item) => item.id === id)
   if (!current) return null
   const next = { ...current, ...patch }
   messages.set(contactId, list.map((item) => (item === current ? next : item)))
-  waEvents.emit('message', next)
+  chatEvents.emit('message', next)
   return next
 }
 
 function findMessage(id: string) {
   for (const [contactId, list] of messages) {
-    const found = list.find((item) => sameMessageId(item.id, id))
+    const found = list.find((item) => item.id === id)
     if (found) return { contactId, message: found }
   }
   return null
@@ -189,7 +186,7 @@ function findMessage(id: string) {
 function text(contactId: string, body: string, at: number, from = '', extra: Partial<ChatMessage> = {}): ChatMessage {
   const fromMe = !from || from === ME.id
   return {
-    id: newId(contactId, fromMe, from),
+    id: newId(),
     contactId,
     text: body,
     fromMe,
@@ -245,12 +242,12 @@ function seed() {
   statuses.length = 0
   const now = Date.now()
 
-  for (const person of people) addChat(person.id, person.name)
-  const FAMILIA = '120363000000000001@g.us'
-  const TRABALHO = '120363000000000002@g.us'
-  const VAGAS = '120363000000000003@g.us'
-  const FACULDADE = '120363000000000004@g.us'
-  const CONDOMINIO = '120363000000000005@g.us'
+  for (const person of people) addChat(person.id, person.name, { phone: person.phone })
+  const FAMILIA = 'g_familia'
+  const TRABALHO = 'g_trabalho'
+  const VAGAS = 'g_vagas'
+  const FACULDADE = 'g_faculdade'
+  const CONDOMINIO = 'g_condominio'
   addChat(FAMILIA, 'Família', { pinned: true })
   addChat(TRABALHO, 'Trabalho')
   addChat(VAGAS, 'Vagas T.I. - Todos os Estados', { muted: true })
@@ -367,7 +364,7 @@ function startTicker() {
   }, 2 * MIN)
 }
 
-// ---------- the API used by server/index.ts (same as ./whatsapp.ts) ----------
+// ---------- the API used by server/index.ts ----------
 
 export function getState() {
   return state
@@ -385,30 +382,26 @@ export function listPhotos() {
   return [...photos.entries()].map(([id, photo]) => ({ id, photo }))
 }
 
-export function hydrateCache() {
-  /* the fake never reads the real cache */
-}
-
-export async function startWhatsApp() {
+export async function startChats() {
   if (state.status === 'ready' || state.status === 'connecting') return
-  console.log('[fake] MODO TESTE: WhatsApp de mentira, nada vai para o seu WhatsApp de verdade')
-  setState({ status: 'connecting', qr: null })
+  console.log('[arachat] Conversas de teste carregadas: pessoas e mensagens inventadas')
+  setState({ status: 'connecting' })
   await sleep(1200)
   seed()
-  setState({ status: 'ready', qr: null, me: { ...ME } })
-  waEvents.emit('messages-sync')
-  waEvents.emit('photos', listPhotos())
+  setState({ status: 'ready', me: { ...ME } })
+  chatEvents.emit('messages-sync')
+  chatEvents.emit('photos', listPhotos())
   startTicker()
 }
 
-export async function destroyWhatsApp() {
+export async function stopChats() {
   for (const timer of timers) clearTimeout(timer)
   timers.clear()
   clearInterval(ticker)
 }
 
 function requireReady() {
-  if (state.status !== 'ready') throw new Error('WhatsApp não está conectado')
+  if (state.status !== 'ready') throw new Error('O servidor ainda não está pronto')
 }
 
 function requireChat(id: string) {
@@ -419,7 +412,6 @@ function requireChat(id: string) {
 
 function canSend(jid: string) {
   requireReady()
-  if (!isUsefulJid(jid)) throw new Error('Contato inválido')
   requireChat(jid)
   if (blocked.has(jid)) throw new Error('Você bloqueou este contato. Desbloqueie para mandar mensagem.')
   if (groups.get(jid)?.left) throw new Error('Você não participa mais deste grupo.')
@@ -472,7 +464,7 @@ export async function sendBlast(contactIds: string[], template: string) {
   if (blasting) throw new Error('Já tem um disparo em andamento')
   requireReady()
   blasting = true
-  const unique = [...new Set(contactIds)].filter(isUsefulJid)
+  const unique = [...new Set(contactIds)].filter(Boolean)
   const results: BlastProgress[] = []
   try {
     for (let index = 0; index < unique.length; index++) {
@@ -493,7 +485,7 @@ export async function sendBlast(contactIds: string[], template: string) {
           total: unique.length,
         })
       }
-      waEvents.emit('blast:progress', results.at(-1))
+      chatEvents.emit('blast:progress', results.at(-1))
     }
   } finally {
     blasting = false
@@ -503,7 +495,7 @@ export async function sendBlast(contactIds: string[], template: string) {
 
 export async function sendMediaBlast(contactIds: string[], file: CommandFile, caption = '', kind: 'photo' | 'audio' = 'photo') {
   requireReady()
-  const unique = [...new Set(contactIds)].filter(isUsefulJid)
+  const unique = [...new Set(contactIds)].filter(Boolean)
   if (!unique.length) throw new Error('Selecione pelo menos um contato')
   const results: BlastProgress[] = []
   for (let index = 0; index < unique.length; index++) {
@@ -515,7 +507,7 @@ export async function sendMediaBlast(contactIds: string[], file: CommandFile, ca
     } catch (error) {
       results.push({ contactId, name, ok: false, error: error instanceof Error ? error.message : 'Falha', index: index + 1, total: unique.length })
     }
-    waEvents.emit('blast:progress', results.at(-1))
+    chatEvents.emit('blast:progress', results.at(-1))
   }
   return { sent: results.filter((item) => item.ok).length, failed: results.filter((item) => !item.ok).length, results }
 }
@@ -526,10 +518,10 @@ export async function createGroupCommand(contactIds: string[], title: string) {
   if (!name) throw new Error('Digite o nome do grupo')
   const members = [...new Set(contactIds)].filter((id) => people.some((person) => person.id === id))
   if (!members.length) throw new Error('Marque pelo menos um contato com @')
-  const id = `1203630000${String(Date.now()).slice(-8)}@g.us`
+  const id = `g_${Date.now().toString(36)}`
   addChat(id, name, { lastAt: Date.now() })
   photos.set(id, avatar(name, colorFor(id)))
-  waEvents.emit('photos', [{ id, photo: photos.get(id)! }])
+  chatEvents.emit('photos', [{ id, photo: photos.get(id)! }])
   groups.set(id, { members: [ME.id, ...members], admins: [ME.id], description: '' })
   push(text(id, `Você criou o grupo “${name}”`, Date.now()))
   return { ok: true, groupId: id, title: name, added: members.length }
@@ -571,7 +563,7 @@ async function chatAction(type: CommandAction, contactId: string, detail: string
   if (type === 'unpin') patchChat(contactId, { pinned: false })
   if (type === 'block') blocked.add(contactId)
   if (type === 'unblock') blocked.delete(contactId)
-  if (type === 'call') return `Link da chamada: https://call.whatsapp.com/${detail === 'voice' ? 'voice' : 'video'}/TESTE-${Date.now().toString(36)}`
+  if (type === 'call') return `Link da chamada: ${callLink(detail !== 'voice')}`
   if (type === 'disappearing') {
     const seconds = Number(detail || 0)
     disappearing.set(contactId, seconds)
@@ -585,7 +577,7 @@ async function chatAction(type: CommandAction, contactId: string, detail: string
 
 export async function votePoll(contactId: string, messageId: string, optionIds: number[]) {
   requireReady()
-  const found = (messages.get(contactId) ?? []).find((item) => sameMessageId(item.id, messageId))
+  const found = (messages.get(contactId) ?? []).find((item) => item.id === messageId)
   if (!found?.poll) throw new Error('Não achei a enquete')
   const votes = { ...(pollVotes.get(found.id) ?? {}), [ME.id]: found.poll.multi ? optionIds : optionIds.slice(0, 1) }
   pollVotes.set(found.id, votes)
@@ -609,7 +601,7 @@ function othersVote(message: ChatMessage) {
   })
 }
 
-export async function runWhatsAppCommand(input: {
+export async function runCommand(input: {
   type: CommandAction
   contactIds: string[]
   text?: string
@@ -622,13 +614,13 @@ export async function runWhatsAppCommand(input: {
     const quoted = messageIdsFor(contactId, input.messageIds)[0]
     if (!quoted) throw new Error('Não achei a mensagem para responder')
     if (!input.text?.trim()) throw new Error('Digite a resposta')
-    const preview = listMessages(contactId).find((item) => sameMessageId(item.id, quoted))
+    const preview = listMessages(contactId).find((item) => item.id === quoted)
     await sendText(contactId, input.text.trim(), false, { id: quoted, text: (preview?.text || preview?.kind || 'mensagem').slice(0, 80) })
     return { sent: 1, failed: 0, message: 'Resposta enviada.' }
   }
   if (input.type === 'react') {
     const target = messageIdsFor(contactId, input.messageIds)[0]
-    const current = target ? listMessages(contactId).find((item) => sameMessageId(item.id, target)) : undefined
+    const current = target ? listMessages(contactId).find((item) => item.id === target) : undefined
     if (!current) throw new Error('Não achei a mensagem para reagir')
     const emoji = input.text?.trim() || '👍'
     patchMessage(contactId, current.id, { reactions: [...(current.reactions ?? []).filter((item) => !item.fromMe), { emoji, fromMe: true, author: ME.id }] })
@@ -638,10 +630,10 @@ export async function runWhatsAppCommand(input: {
     const everyone = input.text !== 'me'
     const targets = messageIdsFor(contactId, input.messageIds, everyone)
     if (!targets.length) throw new Error(everyone ? 'Não achei uma mensagem sua para apagar' : 'Não achei a mensagem para apagar')
-    if (everyone && targets.some((id) => !listMessages(contactId).find((item) => sameMessageId(item.id, id))?.fromMe)) {
+    if (everyone && targets.some((id) => !listMessages(contactId).find((item) => item.id === id)?.fromMe)) {
       throw new Error('Só dá para apagar para todos as suas mensagens')
     }
-    messages.set(contactId, listMessages(contactId).filter((item) => !targets.some((id) => sameMessageId(item.id, id))))
+    messages.set(contactId, listMessages(contactId).filter((item) => !targets.includes(item.id)))
     const count = targets.length
     return {
       sent: count,
@@ -680,7 +672,7 @@ export async function runWhatsAppCommand(input: {
     const id = messageIdsFor(contactId, input.messageIds, true)[0]
     if (!id) throw new Error('Não achei uma mensagem sua para editar')
     if (!input.text?.trim()) throw new Error('Digite o novo texto')
-    const current = listMessages(contactId).find((item) => sameMessageId(item.id, id))
+    const current = listMessages(contactId).find((item) => item.id === id)
     if (!current?.fromMe) throw new Error('Só dá para editar uma mensagem sua')
     if (Date.now() - current.at > 15 * MIN) throw new Error('Só dá para editar uma mensagem sua recente (até 15 minutos)')
     patchMessage(contactId, id, { text: input.text.trim() })
@@ -747,10 +739,6 @@ export async function runWhatsAppCommand(input: {
   return sendBlast(input.contactIds, input.text || '')
 }
 
-export function watchChat(_contactId: string) {
-  /* presence is simulated by the auto-replies */
-}
-
 export async function markRead(contactId: string) {
   requireReady()
   patchChat(contactId, { unread: 0 })
@@ -772,7 +760,7 @@ export async function loadEarlier(contactId: string, beforeMs: number) {
     messages.set(contactId, [...page, ...listMessages(contactId)].sort((a, b) => a.at - b.at))
   }
   const list = listMessages(contactId)
-  waEvents.emit('thread', { contactId, messages: list })
+  chatEvents.emit('thread', { contactId, messages: list })
   return list
 }
 
@@ -787,7 +775,7 @@ export async function loadProfile(contactId: string) {
   const participants: Participant[] = (group?.members ?? []).map((id) => ({
     id,
     name: nameOf(id),
-    phone: `+${id.split('@')[0]}`,
+    phone: people.find((person) => person.id === id)?.phone || '',
     isAdmin: group?.admins.includes(id) ?? false,
   }))
   const commonGroups: CommonGroup[] = isGroup(contactId)
@@ -823,17 +811,17 @@ export async function openNumber(raw: string) {
   requireReady()
   const digits = raw.replace(/\D/g, '')
   if (digits.length < 8) throw new Error('Digite o número com DDD')
-  // Any number ending in 0000 plays "not on WhatsApp", to test that error.
-  if (digits.endsWith('0000')) throw new Error('Esse número não está no WhatsApp')
-  const id = `${digits}@c.us`
-  if (!chats.has(id)) addChat(id, `+${digits}`, { lastAt: Date.now() })
+  // Any number ending in 0000 plays "not on Arachat", to test that error.
+  if (digits.endsWith('0000')) throw new Error('Esse número não está no Arachat')
+  const id = `u_${digits}`
+  if (!chats.has(id)) addChat(id, `+${digits}`, { phone: `+${digits}`, lastAt: Date.now() })
   emitChats()
   return chats.get(id)!
 }
 
 export async function fetchMessageMedia(contactId: string, messageId: string) {
   requireReady()
-  const found = listMessages(contactId).find((item) => sameMessageId(item.id, messageId))
+  const found = listMessages(contactId).find((item) => item.id === messageId)
   if (!found?.media) throw new Error('Não deu para baixar essa mídia')
   return found.media
 }
@@ -875,7 +863,7 @@ export async function messageInfo(messageId: string) {
 export async function reportChat(contactId: string) {
   requireReady()
   requireChat(contactId)
-  return 'Denúncia enviada ao WhatsApp. (modo teste: nada foi enviado de verdade)'
+  return 'Denúncia enviada. (modo teste: ninguém recebeu de verdade)'
 }
 
 export async function listStatuses() {
@@ -895,8 +883,8 @@ export async function startCall(contactId: string, video: boolean) {
   requireChat(contactId)
   return {
     mode: 'link' as const,
-    link: `https://call.whatsapp.com/${video ? 'video' : 'voice'}/TESTE-${Date.now().toString(36)}`,
-    message: 'Modo teste: a chamada não toca de verdade. O link (falso) está pronto.',
+    link: callLink(video),
+    message: 'Modo teste: a chamada ainda não toca de verdade. O link de teste está pronto.',
   }
 }
 
@@ -913,7 +901,7 @@ export async function groupAction(input: {
   if (!group) throw new Error('Essa conversa não é um grupo')
   if (group.left) throw new Error('Você não participa mais deste grupo.')
   const admin = group.admins.includes(ME.id)
-  const refused = 'O WhatsApp não deixou. Neste grupo, só os admins podem mudar isso.'
+  const refused = 'Não deu. Neste grupo, só os admins podem mudar isso.'
   const note = (body: string) => push(text(input.contactId, body, Date.now()))
 
   if (input.action === 'leave') {
@@ -924,7 +912,7 @@ export async function groupAction(input: {
   }
   if (input.action === 'invite') {
     if (!admin) throw new Error(refused)
-    return `https://chat.whatsapp.com/TESTE${input.contactId.slice(-6)}`
+    return `arachat://convite/${input.contactId}`
   }
   if (!admin) throw new Error(refused)
   const person = input.participantId || ''
@@ -965,21 +953,17 @@ export async function groupAction(input: {
   }
   if (!input.file?.data) throw new Error('Escolha uma foto')
   photos.set(input.contactId, asDataUrl(input.file))
-  waEvents.emit('photos', [{ id: input.contactId, photo: photos.get(input.contactId)! }])
+  chatEvents.emit('photos', [{ id: input.contactId, photo: photos.get(input.contactId)! }])
   note('Você mudou a foto do grupo')
   return 'Foto do grupo atualizada.'
 }
 
 export async function logout() {
-  await destroyWhatsApp()
+  await stopChats()
   chats.clear()
   messages.clear()
   photos.clear()
-  // Show a QR like the real thing, then "scan" it by itself after a few seconds.
-  const qr = await QRCode.toDataURL('MODO TESTE - WhatsApp de mentira', { width: 280, margin: 1 })
-  setState({ status: 'qr', qr, me: null })
-  later(5000, () => {
-    setState({ status: 'idle', qr: null })
-    void startWhatsApp()
-  })
+  setState({ status: 'idle', me: null })
+  // There are no accounts yet: "Sair" starts the test chats again from zero.
+  later(1500, () => void startChats())
 }

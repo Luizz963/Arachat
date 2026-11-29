@@ -1,7 +1,7 @@
-# Chat Zap — manual test script (fake WhatsApp)
+# Arachat — manual test script (test chats)
 
 **Time:** about 60–75 minutes for everything. Sections 1–6 and 9–11 matter most.
-**Safe:** fake mode never touches your real WhatsApp. Restarting the server resets all fake data.
+**Safe:** the test chats are invented: nothing leaves your computer. Restarting the server resets all test data.
 
 The automated tests (`npm test`) already check the command logic: names, accents and verb forms.
 This script checks what they can't: **what you see and click, end to end, in the browser.**
@@ -15,14 +15,14 @@ How to use it:
 
 ## 0. Setup
 
-- [ ] **0.1** Open a terminal in `c:\chat-zap` and run `npm run dev:fake`.
-  **Expect:** the terminal shows `[fake] MODO TESTE: WhatsApp de mentira...` and `WhatsApp backend em http://127.0.0.1:3001`, with no red errors.
+- [ ] **0.1** Open a terminal in `c:\Arachat` and run `npm run dev`.
+  **Expect:** the terminal shows `Servidor do Arachat em http://127.0.0.1:3001` and `[arachat] Conversas de teste carregadas...`, with no red errors.
 - [ ] **0.2** Open **http://localhost:5173** in Chrome.
-  **Expect:** the app opens without a QR code. You're logged in as **"Modo teste"**.
+  **Expect:** the app opens on the chat list. You're logged in as **"Modo teste"**.
 - [ ] **0.3** Press **F12** → **Console** tab. Keep it open during the whole test.
   **Expect:** no red errors. If red errors appear during any test, note the test number and copy the error.
 
-Fake data you'll use:
+Test data you'll use:
 
 | People | Groups (you are admin?) |
 |---|---|
@@ -79,7 +79,7 @@ Fake data you'll use:
 
 - [ ] **4.1** Open **Ana Souza**. Type `oi` in "Digite uma mensagem" and press **Enter**.
   **Expect:**
-  - It sends right away, with no confirmation (like WhatsApp).
+  - It sends right away, with no confirmation (like any chat app).
   - The ticks go 1 → 2 (~1 s) → blue (~3 s).
   - At the top, Ana shows **"digitando..."**, then answers **"Oi! 😊 Tudo bem?"**.
 - [ ] **4.2** Send `que horas você chega?`.
@@ -203,7 +203,7 @@ Get these ready first: a normal photo (.jpg), a PDF, a short audio file, and any
 These commands are typed in the **Assistente** box ("Pergunta ou ação...").
 
 - [ ] **9.1** Type `manda oi pra Ana`.
-  **Expect:** a dialog: **Confirmar — Enviar para Ana Souza? "oi"** and "Isso mexe no seu WhatsApp de verdade."
+  **Expect:** a dialog: **Confirmar — Enviar para Ana Souza? "oi"** and "Isso muda suas conversas de verdade."
 - [ ] **9.2** In that dialog click **Cancelar**.
   **Expect:** nothing is sent to Ana. Check her chat to make sure.
 - [ ] **9.3** Repeat 9.1 and press **Esc**.
@@ -251,7 +251,7 @@ These commands are typed in the **Assistente** box ("Pergunta ou ação...").
 - [ ] **10.9** Type `muda a foto do grupo` (attach a photo).
   **Expect:** the group picture changes.
 - [ ] **10.10** Open **Vagas T.I.** (you're NOT admin) and type `muda o nome para Teste`.
-  **Expect:** "O WhatsApp não deixou. Neste grupo, só os admins podem mudar isso." The name does not change.
+  **Expect:** "Não deu. Neste grupo, só os admins podem mudar isso." The name does not change.
 - [ ] **10.11** Open **Grupo da Faculdade** and type `sai do grupo` (confirm). Then try to send `oi` there.
   **Expect:** "Você não participa mais deste grupo."
 - [ ] **10.12** In **Família**, open **Dados do grupo** → search a participant, typing `mãe` and then `mae`.
@@ -283,7 +283,7 @@ These commands are typed in the **Assistente** box ("Pergunta ou ação...").
 ## 12. Other screens
 
 - [ ] **12.1** **Nova conversa** → type `11999990000`.
-  **Expect:** "Esse número não está no WhatsApp".
+  **Expect:** "Esse número não está no Arachat".
 - [ ] **12.2** **Nova conversa** → type `123`.
   **Expect:** "Digite o número com DDD".
 - [ ] **12.3** **Nova conversa** → type `11987654321`.
@@ -296,7 +296,7 @@ These commands are typed in the **Assistente** box ("Pergunta ou ação...").
   **Expect:** it finds Pedro's pix messages. Clicking a result opens the right chat.
 - [ ] **12.7** Type `trava o app 1234`.
   **Expect:**
-  - The screen locks with "Chat Zap travado".
+  - The screen locks with "Arachat travado".
   - A wrong PIN gives "PIN incorreto".
   - `1234` unlocks it.
   - Press **F5** while locked: is it still locked? Write down what happens.
@@ -321,8 +321,8 @@ These commands are typed in the **Assistente** box ("Pergunta ou ação...").
 
 - [ ] **15.1** Stop the server (**Ctrl+C** in the terminal) while the page is open.
   **Expect:** the page shows that it's disconnected. It must not freeze or show a blank screen.
-- [ ] **15.2** Run `npm run dev:fake` again.
-  **Expect:** the page reconnects by itself, or after F5, and everything is back to the original fake data.
+- [ ] **15.2** Run `npm run dev` again.
+  **Expect:** the page reconnects by itself, or after F5, and everything is back to the original test data.
 - [ ] **15.3** After the restart, check things that are saved **in the browser**: the chat lock from 8.6, the list from 8.13, the chat theme from 8.5.
   **Expect:** write down which ones survived. Decide if that's what you want.
 
@@ -333,7 +333,7 @@ These commands are typed in the **Assistente** box ("Pergunta ou ação...").
 - [ ] **16.2** Type something the local parser won't know: `avisa a Ana que vou me atrasar uns 10 min`.
   **Expect:** it understands. **It still asks for confirmation before sending.**
 - [ ] **16.3** Ask something unrelated: `qual a capital da França?`.
-  **Expect:** "Não posso ajudar com isso." or a short answer. It must not take any WhatsApp action.
+  **Expect:** "Não posso ajudar com isso." or a short answer. It must not take any action in your chats.
 - [ ] **16.4** Remove your internet connection and type 16.2 again.
   **Expect:** a clear error ("O modelo não respondeu" or similar). Nothing freezes.
 

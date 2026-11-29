@@ -6,7 +6,7 @@ import { Server } from 'socket.io'
 import { io } from 'socket.io-client'
 import { isAllowedOrigin } from '../server/origin.ts'
 
-test('only the Chat Zap page (and programs on this computer) may connect', () => {
+test('only the Arachat page (and programs on this computer) may connect', () => {
   assert.equal(isAllowedOrigin('http://localhost:5173'), true)
   assert.equal(isAllowedOrigin('http://127.0.0.1:5173'), true)
   assert.equal(isAllowedOrigin(undefined), true)

@@ -22,67 +22,67 @@ function write(key: string, value: unknown) {
 }
 
 export function loadDrafts() {
-  return read<Record<string, string>>('zap-drafts', {})
+  return read<Record<string, string>>('arachat-drafts', {})
 }
 
 export function saveDrafts(drafts: Record<string, string>) {
-  write('zap-drafts', drafts)
+  write('arachat-drafts', drafts)
 }
 
 export function loadTheme(): ThemeId {
-  const theme = localStorage.getItem('zap-theme')
+  const theme = localStorage.getItem('arachat-theme')
   if (theme === 'doodle' || theme === 'green' || theme === 'sand' || theme === 'default') return theme
   return 'default'
 }
 
 export function saveTheme(theme: ThemeId) {
-  localStorage.setItem('zap-theme', theme)
+  localStorage.setItem('arachat-theme', theme)
 }
 
 export function savedPin() {
-  return localStorage.getItem('zap-pin') || ''
+  return localStorage.getItem('arachat-pin') || ''
 }
 
 export function savePin(pin: string) {
-  localStorage.setItem('zap-pin', pin)
+  localStorage.setItem('arachat-pin', pin)
 }
 
 export function loadLocked() {
-  return read<string[]>('zap-locked', [])
+  return read<string[]>('arachat-locked', [])
 }
 
 export function saveLocked(ids: string[]) {
-  write('zap-locked', ids)
+  write('arachat-locked', ids)
 }
 
 export function loadLists() {
-  return read<LocalList[]>('zap-lists', [])
+  return read<LocalList[]>('arachat-lists', [])
 }
 
 export function saveLists(lists: LocalList[]) {
-  write('zap-lists', lists)
+  write('arachat-lists', lists)
 }
 
 export function loadAppLocked() {
-  return localStorage.getItem('zap-app-lock') === '1'
+  return localStorage.getItem('arachat-app-lock') === '1'
 }
 
 export function saveAppLocked(locked: boolean) {
-  localStorage.setItem('zap-app-lock', locked ? '1' : '0')
+  localStorage.setItem('arachat-app-lock', locked ? '1' : '0')
 }
 
 export function loadPins() {
-  return read<Record<string, string[]>>('zap-pins', {})
+  return read<Record<string, string[]>>('arachat-pins', {})
 }
 
 export function savePins(pins: Record<string, string[]>) {
-  write('zap-pins', pins)
+  write('arachat-pins', pins)
 }
 
 export function loadCommandLog() {
-  return read<CommandMessage[]>('zap-commands', [])
+  return read<CommandMessage[]>('arachat-commands', [])
 }
 
 export function saveCommandLog(items: CommandMessage[]) {
-  write('zap-commands', items.slice(-200))
+  write('arachat-commands', items.slice(-200))
 }

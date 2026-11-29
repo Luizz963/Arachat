@@ -1,9 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { existsSync, mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
 import type { AddressInfo } from 'node:net'
 
 test('agent talks to a plain-HTTP model (local/Ollama-style endpoint)', async () => {
@@ -31,23 +28,5 @@ test('agent talks to a plain-HTTP model (local/Ollama-style endpoint)', async ()
     assert.equal(seen.model, 'llama-test')
   } finally {
     fake.close()
-  }
-})
-
-test('clearCache removes the saved chats file', async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'zap-cache-'))
-  const previous = process.cwd()
-  process.chdir(dir)
-  try {
-    const { saveCache, loadCache, clearCache } = await import('../server/persist.ts')
-    saveCache([{ id: '1@c.us', name: 'Teste' } as never], new Map([['1@c.us', [{ id: 'm1', text: 'oi' } as never]]]))
-    assert.ok(existsSync(path.join(dir, 'data', 'cache.json')))
-    assert.equal(loadCache()?.chats.length, 1)
-    clearCache()
-    assert.equal(existsSync(path.join(dir, 'data', 'cache.json')), false)
-    assert.equal(loadCache(), null)
-    clearCache() // no file: must not throw
-  } finally {
-    process.chdir(previous)
   }
 })

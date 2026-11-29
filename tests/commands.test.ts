@@ -8,14 +8,14 @@ function contact(id: string, name: string, isGroup = false, phone = ''): Contact
 }
 
 const contacts = [
-  contact('ana@c.us', 'Ana Souza', false, '+5511999990001'),
-  contact('pedro@c.us', 'Pedro Lima', false, '+5511999990002'),
-  contact('bruno@c.us', 'Bruno', false, '+5511999990003'),
-  contact('andre@c.us', 'André Costa', false, '+5511999990004'),
-  contact('jose@c.us', 'José', false, '+5511999990005'),
-  contact('erica@c.us', 'Érica', false, '+5511999990006'),
-  contact('mae@c.us', 'Mãe', false, '+5511999990007'),
-  contact('familia@g.us', 'Família', true),
+  contact('ana', 'Ana Souza', false, '+5511999990001'),
+  contact('pedro', 'Pedro Lima', false, '+5511999990002'),
+  contact('bruno', 'Bruno', false, '+5511999990003'),
+  contact('andre', 'André Costa', false, '+5511999990004'),
+  contact('jose', 'José', false, '+5511999990005'),
+  contact('erica', 'Érica', false, '+5511999990006'),
+  contact('mae', 'Mãe', false, '+5511999990007'),
+  contact('familia', 'Família', true),
 ]
 
 const parse = (input: string) => parseCommand(input, contacts)

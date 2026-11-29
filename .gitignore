@@ -2,10 +2,12 @@ node_modules
 dist
 *.local
 .DS_Store
+data
+.env
+.backup
+
+# Old Chat Zap folders (WhatsApp login and cache). Never commit them if they still exist anywhere.
 auth
 wwebjs_auth
 .wwebjs_auth
 .wwebjs_cache
-data
-.env
-.backup

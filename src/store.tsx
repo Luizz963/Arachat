@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from 'react'
 import { request, socket } from './api'
-import { isFullMessageId, messageKey, sameMessageId } from './messageIds'
 import type { LocalCommand } from './commands'
 import { loadAppLocked, loadCommandLog, loadLists, loadLocked, loadPins, loadTheme, saveAppLocked, saveCommandLog, saveLists, saveLocked, savePins, savePin, saveTheme, savedPin, type LocalList, type ThemeId } from './local'
 import type {
@@ -26,7 +25,6 @@ import type {
 
 type Store = {
   status: ConnectionState['status']
-  qr: string | null
   me: ConnectionState['me']
   contacts: Contact[]
   photos: Record<string, string>
@@ -110,53 +108,14 @@ type Store = {
 
 const StoreContext = createContext<Store | null>(null)
 
-function sameSend(a: ChatMessage, b: ChatMessage) {
-  if (a.contactId !== b.contactId) return false
-  if (a.id === b.id) return true
-  // 13-digit ids are local placeholders (Date.now()), matched by text below instead.
-  if (!/^\d{13}$/.test(messageKey(a.id)) && sameMessageId(a.id, b.id)) return true
-  const echo = /^\d{13}$/.test(a.id) || /^\d{13}$/.test(b.id)
-  return echo && a.fromMe && b.fromMe && a.text === b.text && Math.abs(a.at - b.at) < 8000
-}
-
-function preferId(current: string, incoming: string) {
-  if (/^\d{13}$/.test(current)) return incoming
-  if (/^\d{13}$/.test(incoming)) return current
-  if (isFullMessageId(incoming) && !isFullMessageId(current)) return incoming
-  return current
-}
-
-function collapseMessages(list: ChatMessage[]) {
-  const out: ChatMessage[] = []
-  for (const message of list) {
-    const index = out.findIndex((item) => sameSend(item, message))
-    if (index < 0) {
-      if (/^\d{13}$/.test(message.id)) continue
-      out.push(message)
-      continue
-    }
-    const existing = out[index]!
-    out[index] = {
-      ...existing,
-      ...message,
-      id: preferId(existing.id, message.id),
-      media: message.media || existing.media,
-      quote: message.quote || existing.quote,
-      at: /^\d{13}$/.test(message.id) ? existing.at : message.at || existing.at,
-    }
-  }
-  return out
-}
-
 function upsertMessage(
   prev: Record<string, ChatMessage[]>,
   message: ChatMessage,
 ): Record<string, ChatMessage[]> {
   const list = prev[message.contactId] ?? []
-  const existing = list.find((item) => sameSend(item, message))
+  const existing = list.find((item) => item.id === message.id)
   if (existing) {
     const changed =
-      preferId(existing.id, message.id) !== existing.id ||
       (message.media && message.media !== existing.media) ||
       (message.authorName && message.authorName !== existing.authorName) ||
       (message.duration && message.duration !== existing.duration) ||
@@ -175,7 +134,6 @@ function upsertMessage(
             ? {
                 ...existing,
                 ...message,
-                id: preferId(existing.id, message.id),
                 media: message.media || existing.media,
                 quote: message.quote || existing.quote,
                 pinned: message.pinned ?? existing.pinned,
@@ -197,7 +155,6 @@ function upsertMessage(
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<ConnectionState['status']>('idle')
-  const [qr, setQr] = useState<string | null>(null)
   const [me, setMe] = useState<ConnectionState['me']>(null)
   const [contacts, setContacts] = useState<Contact[]>([])
   const [photos, setPhotos] = useState<Record<string, string>>({})
@@ -223,9 +180,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     function applyState(state: ConnectionState) {
       setStatus(state.status)
-      setQr(state.qr)
       setMe(state.me)
-      if (state.status === 'idle' || state.status === 'qr') setPhotos({})
+      if (state.status === 'idle') setPhotos({})
     }
 
     function onPhotos(rows: { id?: string; photo?: string }[]) {
@@ -241,16 +197,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     function onSnapshot(payload: {
       status: ConnectionState['status']
-      qr: string | null
       me: ConnectionState['me']
       chats: Contact[]
       messagesByContact: Record<string, ChatMessage[]>
     }) {
       applyState(payload)
       setContacts(payload.chats)
-      const cleaned: Record<string, ChatMessage[]> = {}
-      for (const [id, list] of Object.entries(payload.messagesByContact)) cleaned[id] = collapseMessages(list)
-      setMessagesByContact(cleaned)
+      setMessagesByContact(payload.messagesByContact)
       setActiveContactIdState((current) => current ?? payload.chats[0]?.id ?? null)
     }
 
@@ -267,7 +220,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     socket.on('message', (message: ChatMessage) => {
       setMessagesByContact((prev) => upsertMessage(prev, message))
       if (!message.fromMe && Date.now() - message.at < 20_000) {
-        const name = contactsRef.current.find((contact) => contact.id === message.contactId)?.name || 'WhatsApp'
+        const name = contactsRef.current.find((contact) => contact.id === message.contactId)?.name || 'Arachat'
         if (typeof Notification !== 'undefined') {
           if (Notification.permission === 'default') void Notification.requestPermission()
           if (Notification.permission === 'granted' && document.hidden) {
@@ -668,17 +621,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const lockChat = useCallback((contactId: string, pin: string) => {
     if (!/^\d{4}$/.test(pin)) return false
-    const current = localStorage.getItem('zap-pin') || ''
+    const current = savedPin()
     if (current && current !== pin) return false
-    if (!current) localStorage.setItem('zap-pin', pin)
+    if (!current) savePin(pin)
     setLockedIds((ids) => (ids.includes(contactId) ? ids : [...ids, contactId]))
     return true
   }, [])
 
-  const unlockPin = useCallback((pin: string) => localStorage.getItem('zap-pin') === pin, [])
+  const unlockPin = useCallback((pin: string) => savedPin() === pin, [])
 
   const unlockChat = useCallback((contactId: string, pin: string) => {
-    if (localStorage.getItem('zap-pin') !== pin) return false
+    if (savedPin() !== pin) return false
     setLockedIds((ids) => ids.filter((id) => id !== contactId))
     return true
   }, [])
@@ -744,7 +697,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!poll) return
     setMessagesByContact((prev) => ({
       ...prev,
-      [contactId]: (prev[contactId] ?? []).map((item) => (sameMessageId(item.id, messageId) ? { ...item, poll } : item)),
+      [contactId]: (prev[contactId] ?? []).map((item) => (item.id === messageId ? { ...item, poll } : item)),
     }))
   }, [])
 
@@ -821,7 +774,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       status,
-      qr,
       me,
       contacts,
       photos,
@@ -878,7 +830,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }),
     [
       status,
-      qr,
       me,
       contacts,
       photos,

@@ -135,8 +135,8 @@ export async function decide(ctx: AgentContext): Promise<{ ok: true; decision: A
     .join('\n')
   const system = [
     'Você lê o pedido do usuário e decide. Responda somente um JSON, sem texto fora dele.',
-    'Pergunta: {"kind":"answer","text":"a resposta"}. Hora, data e conta simples são pergunta: use a data e a hora informadas e responda. Só use "Não posso ajudar com isso." quando não for WhatsApp, nem hora, data ou conta.',
-    'Ação no WhatsApp: {"kind":"action","action":"...","contacts":["Nome"],"text":"...","detail":""}. Não diga que já fez a ação.',
+    'Pergunta: {"kind":"answer","text":"a resposta"}. Hora, data e conta simples são pergunta: use a data e a hora informadas e responda. Só use "Não posso ajudar com isso." quando não for sobre as conversas do Arachat, nem hora, data ou conta.',
+    'Ação no Arachat: {"kind":"action","action":"...","contacts":["Nome"],"text":"...","detail":""}. Não diga que já fez a ação.',
     'Ações: open, send, reply, create-group, mute, unmute, archive, unarchive, pin, unpin, mark-read, info, close, search.',
     'create-group: text é o nome do grupo e contacts são as outras pessoas. O usuário já entra.',
     'send e reply: text é a mensagem. mute: detail é 8h, 1w ou forever. pin favorita a conversa.',
@@ -165,7 +165,7 @@ export async function decide(ctx: AgentContext): Promise<{ ok: true; decision: A
     return { ok: true, decision }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'O modelo não respondeu'
-    console.error('[zap] modelo', message)
+    console.error('[arachat] modelo', message)
     return { ok: false, error: message }
   }
 }

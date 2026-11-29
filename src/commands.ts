@@ -505,12 +505,12 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       return { type: 'text', assist: 'open', contactIds: who.map((contact) => contact.id), label: `Abrir ${who[0]!.name}` }
     }
   }
-  if (/\b(trava o app|travar o app|trava o chat zap|cadeado do app)\b/i.test(text)) {
+  if (/\b(trava o app|travar o app|trava o arachat|cadeado do app)\b/i.test(text)) {
     const pin = original.match(/\b(\d{4})\b/)?.[1] || ''
     return { type: 'text', assist: 'lock-app', detail: pin, contactIds: [], label: 'Travar o app' }
   }
-  if (/\b(sair do whatsapp|sair do zap|desconecta\w*|logout)\b/i.test(text)) {
-    return { type: 'text', assist: 'logout', contactIds: [], label: 'Sair do WhatsApp' }
+  if (/\b(sair do arachat|sair da conta|desconecta\w*|logout)\b/i.test(text)) {
+    return { type: 'text', assist: 'logout', contactIds: [], label: 'Sair da conta' }
   }
   if (/\b(o que ficou pendente|pend[eê]ncias|o que combinamos)\b/i.test(text)) {
     const who = peopleAsked(original, contacts)
@@ -724,7 +724,7 @@ export const ASSISTANT_GUIDE: { title: string; examples: string[] }[] = [
   },
   {
     title: 'Conta',
-    examples: ['posta um status: bom dia', 'trava o app 1234', 'sair do WhatsApp'],
+    examples: ['posta um status: bom dia', 'trava o app 1234', 'sair da conta'],
   },
 ]
 

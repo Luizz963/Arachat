@@ -30,34 +30,6 @@ export function initials(name: string) {
   return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()
 }
 
-export function jidPhone(jid: string) {
-  const user = jid.split('@')[0]?.split(':')[0] ?? ''
-  if ((jid.endsWith('@s.whatsapp.net') || jid.endsWith('@c.us')) && /^\d+$/.test(user)) return `+${user}`
-  return ''
-}
-
-export function isHumanName(name?: string | null): name is string {
-  return Boolean(name && !name.includes('@'))
-}
-
-export function displayName(jid: string, fallback?: string | null) {
-  if (isHumanName(fallback)) return fallback
-  return jidPhone(jid) || 'Contato'
-}
-
-export function isUsefulJid(jid: string | null | undefined): jid is string {
-  if (!jid) return false
-  if (jid === 'status@broadcast') return false
-  if (jid.endsWith('@broadcast')) return false
-  if (jid.endsWith('@newsletter')) return false
-  return (
-    jid.endsWith('@s.whatsapp.net') ||
-    jid.endsWith('@c.us') ||
-    jid.endsWith('@g.us') ||
-    jid.endsWith('@lid')
-  )
-}
-
 export function renderTemplate(template: string, contact: Pick<Contact, 'name'>) {
   const firstName = contact.name.split(' ')[0] ?? contact.name
   return template

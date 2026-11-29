@@ -162,7 +162,6 @@ function previewOf(text: string, kind?: string) {
 
 function statusLabel(status: string) {
   if (status === 'ready') return 'conectado'
-  if (status === 'qr') return 'escaneie o QR'
   if (status === 'connecting') return 'conectando...'
   if (status === 'offline') return 'offline'
   return 'aguardando'
@@ -208,7 +207,7 @@ function MessageText({ text }: { text: string }) {
   return <>{nodes}</>
 }
 
-export function WhatsAppPanel() {
+export function ChatPanel() {
   const {
     contacts,
     messagesByContact,
@@ -228,7 +227,6 @@ export function WhatsAppPanel() {
     uiRequest,
     browseRequest,
     status,
-    qr,
     me,
     photos,
     logout,
@@ -737,7 +735,7 @@ export function WhatsAppPanel() {
     }
   }
 
-  function openPerson(person: Pick<Participant, 'id' | 'name' | 'phone'>) {
+  function openPerson(person: Pick<Participant, 'id' | 'name' | 'phone'>, isGroup = false) {
     const known = contacts.find((contact) => contact.id === person.id)
     const next: Contact = known ?? {
       id: person.id,
@@ -747,7 +745,7 @@ export function WhatsAppPanel() {
       color: colorFor(person.id),
       lastSeen: '',
       lastAt: 0,
-      isGroup: person.id.includes('@g.us'),
+      isGroup,
     }
     setPinned(next)
     setActiveContactId(person.id)
@@ -766,22 +764,22 @@ export function WhatsAppPanel() {
   }
 
   return (
-    <section className="zap">
-      <aside className="zap-list">
-        <header className="zap-list-head">
+    <section className="chat">
+      <aside className="chat-list">
+        <header className="chat-list-head">
           {photos[me?.id || ''] ? (
             <img className="avatar me" src={photos[me?.id || '']} alt="" />
           ) : (
-            <div className="avatar me">{me?.initials ?? 'WA'}</div>
+            <div className="avatar me">{me?.initials ?? 'AR'}</div>
           )}
           <div className="conn-meta">
-            <strong>{me?.name ?? 'Chat Zap'}</strong>
+            <strong>{me?.name ?? 'Arachat'}</strong>
             <span className={`conn-status is-${status}`}>
               <i />
               {statusLabel(status)}
             </span>
           </div>
-          <div className="zap-list-actions">
+          <div className="chat-list-actions">
             <button
               type="button"
               className="icon-btn"
@@ -821,8 +819,8 @@ export function WhatsAppPanel() {
             ) : null}
           </div>
         </header>
-        <div className="zap-search">
-          <label className="zap-search-box">
+        <div className="chat-search">
+          <label className="chat-search-box">
             <SearchIcon size={16} />
             <input
               ref={listSearchRef}
@@ -875,7 +873,7 @@ export function WhatsAppPanel() {
         </div>
         <div className="chat-rows">
           {!ready ? (
-            <p className="list-hint">Conecte pelo QR pra carregar suas conversas reais.</p>
+            <p className="list-hint">Conectando ao servidor do Arachat...</p>
           ) : filtered.length === 0 ? (
             <p className="list-hint">Sincronizando suas conversas... isso pode levar alguns segundos.</p>
           ) : (
@@ -937,7 +935,7 @@ export function WhatsAppPanel() {
       </aside>
 
       <div
-        className={`zap-thread ${dragging ? 'is-drag' : ''}`}
+        className={`chat-thread ${dragging ? 'is-drag' : ''}`}
         onDragEnter={(event) => {
           if (!event.dataTransfer.types.includes('Files')) return
           event.preventDefault()
@@ -962,25 +960,16 @@ export function WhatsAppPanel() {
         }}
       >
         {!ready ? (
-          <div className="qr-screen">
-            <h1>Use o Chat Zap no seu WhatsApp</h1>
-            <p>
-              No celular: <strong>WhatsApp → Aparelhos conectados → Conectar um aparelho</strong>
-              <br />
-              e aponte a câmera para o QR.
-            </p>
-            {qr ? (
-              <img src={qr} alt="QR Code do WhatsApp" />
-            ) : (
-              <div className="qr-wait">Gerando QR e conectando...</div>
-            )}
+          <div className="connect-screen">
+            <h1>Arachat</h1>
+            <p>Conectando ao servidor...</p>
           </div>
         ) : active ? (
           <>
-            <header className="zap-thread-head">
+            <header className="chat-thread-head">
               <button type="button" className="thread-identity" onClick={() => void openInfo()}>
                 <Avatar contact={{ ...active, photo: photos[active.id] }} size={40} />
-                <div className="zap-thread-meta">
+                <div className="chat-thread-meta">
                   <strong>{active.name}</strong>
                   <span>
                     {active.typing
@@ -995,7 +984,7 @@ export function WhatsAppPanel() {
                   </span>
                 </div>
               </button>
-              <div className="zap-list-actions">
+              <div className="chat-list-actions">
                 <button
                   type="button"
                   className="icon-btn"
@@ -1092,7 +1081,7 @@ export function WhatsAppPanel() {
                 ) : null}
               </div>
             ) : null}
-            <div className={`zap-canvas theme-${theme}`} ref={scroller} onScroll={onCanvasScroll}>
+            <div className={`chat-canvas theme-${theme}`} ref={scroller} onScroll={onCanvasScroll}>
               {lockedIds.includes(active.id) && !unlocked.includes(active.id) ? (
                 <form
                   className="lock-gate"
@@ -1467,7 +1456,7 @@ export function WhatsAppPanel() {
             {dragging ? <div className="drop-veil">Solte a imagem para enviar</div> : null}
             {attachError ? <p className="attach-error">{attachError}</p> : null}
             <form
-              className="zap-composer"
+              className="chat-composer"
               onSubmit={(event) => {
                 event.preventDefault()
                 void handleSend()
@@ -1615,9 +1604,14 @@ export function WhatsAppPanel() {
                         <button
                           type="button"
                           onClick={() => {
-                            const phone = window.prompt('Número de quem entra, com DDD')
-                            if (!phone) return
-                            void groupAction({ contactId: active.id, action: 'add', participantId: `${phone.replace(/\D/g, '')}@c.us` })
+                            const name = window.prompt('Nome de quem entra')?.trim().toLowerCase()
+                            if (!name) return
+                            const person = contacts.find((contact) => !contact.isGroup && contact.name.toLowerCase().includes(name))
+                            if (!person) {
+                              setGroupNote('Não achei essa pessoa nos seus contatos.')
+                              return
+                            }
+                            void groupAction({ contactId: active.id, action: 'add', participantId: person.id })
                               .then(setGroupNote)
                               .catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
                           }}
@@ -1687,8 +1681,8 @@ export function WhatsAppPanel() {
                         </label>
                       </div>
                       {groupNote ? <p className="list-hint">{groupNote}</p> : null}
-                      <div className="zap-search">
-                        <label className="zap-search-box">
+                      <div className="chat-search">
+                        <label className="chat-search-box">
                           <SearchIcon size={16} />
                           <input
                             value={infoQuery}
@@ -1764,7 +1758,7 @@ export function WhatsAppPanel() {
                           key={group.id}
                           type="button"
                           className="chat-row"
-                          onClick={() => openPerson({ id: group.id, name: group.name, phone: '' })}
+                          onClick={() => openPerson({ id: group.id, name: group.name, phone: '' }, true)}
                         >
                           <Avatar
                             contact={{
@@ -1793,7 +1787,7 @@ export function WhatsAppPanel() {
             ) : null}
           </>
         ) : (
-          <div className="zap-empty">
+          <div className="chat-empty">
             <p>Selecione uma conversa à esquerda</p>
           </div>
         )}
@@ -1846,7 +1840,7 @@ export function WhatsAppPanel() {
             setAppPin('')
           }}
         >
-          <strong>Travar o Chat Zap</strong>
+          <strong>Travar o Arachat</strong>
           <input
             value={appPin}
             onChange={(event) => setAppPin(event.target.value.replace(/\D/g, '').slice(0, 4))}

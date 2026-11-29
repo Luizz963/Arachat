@@ -9,7 +9,7 @@ import { endpointFor, withStatus } from '../server/agent.ts'
 const KEY = 'AIzaTESTKEY0000000000000006789'
 
 function envFile(content: string) {
-  const file = path.join(mkdtempSync(path.join(tmpdir(), 'zap-env-')), '.env')
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'arachat-env-')), '.env')
   writeFileSync(file, content)
   return file
 }

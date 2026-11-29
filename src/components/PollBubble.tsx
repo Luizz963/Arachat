@@ -7,7 +7,7 @@ type Props = {
   onVote: (optionIds: number[]) => Promise<void>
 }
 
-/** What the poll looks like right after you pick `optionIds`, before WhatsApp confirms. */
+/** What the poll looks like right after you pick `optionIds`, before the server confirms. */
 function withMyVote(poll: Poll, optionIds: number[]): Poll {
   const hadVote = poll.options.some((option) => option.mine)
   const hasVote = optionIds.length > 0
@@ -44,7 +44,7 @@ export function PollBubble({ poll, onVote }: Props) {
         ? current.filter((id) => id !== optionId)
         : [...current, optionId]
       : current.includes(optionId)
-        ? [] // tapping your own choice again removes the vote, like WhatsApp
+        ? [] // tapping your own choice again removes the vote
         : [optionId]
     setPending(withMyVote(shown, next))
     setBusy(true)

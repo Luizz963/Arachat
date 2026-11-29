@@ -58,7 +58,7 @@ button {
   overflow: hidden;
 }
 
-.zap {
+.chat {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   min-width: 0;
@@ -68,8 +68,8 @@ button {
   border-right: 1px solid #1a2730;
 }
 
-.zap-list,
-.zap-thread,
+.chat-list,
+.chat-thread,
 .cmd {
   min-width: 0;
   min-height: 0;
@@ -79,13 +79,13 @@ button {
   flex-direction: column;
 }
 
-.zap-list {
+.chat-list {
   background: var(--bg-panel);
   border-right: 1px solid #1a2730;
 }
 
-.zap-list-head,
-.zap-thread-head,
+.chat-list-head,
+.chat-thread-head,
 .cmd-head {
   flex: none;
   display: flex;
@@ -95,12 +95,12 @@ button {
   background: var(--bg-header);
 }
 
-.zap-list-head,
-.zap-thread-head {
+.chat-list-head,
+.chat-thread-head {
   height: 56px;
 }
 
-.zap-list-actions {
+.chat-list-actions {
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -136,7 +136,6 @@ button {
   background: #00a884;
 }
 
-.conn-status.is-qr i,
 .conn-status.is-connecting i {
   background: #df9d3a;
 }
@@ -161,7 +160,7 @@ button {
   line-height: 1.5;
 }
 
-.qr-screen {
+.connect-screen {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -173,34 +172,16 @@ button {
   background: #0b141a;
 }
 
-.qr-screen h1 {
+.connect-screen h1 {
   margin: 0;
   font-size: 22px;
 }
 
-.qr-screen p {
+.connect-screen p {
   margin: 0;
   color: var(--text-muted);
   line-height: 1.55;
   max-width: 420px;
-}
-
-.qr-screen img {
-  width: 256px;
-  height: 256px;
-  background: #fff;
-  padding: 12px;
-  border-radius: 12px;
-}
-
-.qr-wait {
-  width: 256px;
-  height: 256px;
-  display: grid;
-  place-items: center;
-  border: 1px dashed var(--border);
-  border-radius: 12px;
-  color: var(--text-muted);
 }
 
 .send-blast:disabled {
@@ -330,12 +311,12 @@ button {
   font-size: 11px;
 }
 
-.zap-search {
+.chat-search {
   padding: 8px 12px 10px;
   background: var(--bg-panel);
 }
 
-.zap-search-box {
+.chat-search-box {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -346,7 +327,7 @@ button {
   color: var(--text-muted);
 }
 
-.zap-search-box input {
+.chat-search-box input {
   all: unset;
   width: 100%;
   font-size: 13.5px;
@@ -414,7 +395,7 @@ button {
   text-overflow: ellipsis;
 }
 
-.zap-thread {
+.chat-thread {
   position: relative;
   background: #0b141a;
 }
@@ -500,33 +481,33 @@ button {
   outline: none;
 }
 
-.zap-thread-meta {
+.chat-thread-meta {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-.zap-thread-meta strong {
+.chat-thread-meta strong {
   font-size: 15px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.zap-thread-meta span {
+.chat-thread-meta span {
   color: var(--text-muted);
   font-size: 13px;
 }
 
-.zap-canvas,
-.zap-empty {
+.chat-canvas,
+.chat-empty {
   background-color: #0b141a;
   background-image: url('/chat-bg.svg');
   background-repeat: repeat;
   background-size: 520px 520px;
 }
 
-.zap-canvas {
+.chat-canvas {
   flex: 1;
   overflow: auto;
   padding: 10px 0 14px;
@@ -701,7 +682,7 @@ button {
   margin-top: 2px;
 }
 
-.zap-composer {
+.chat-composer {
   flex: none;
   display: flex;
   align-items: center;
@@ -710,7 +691,7 @@ button {
   background: var(--bg-header);
 }
 
-.zap-composer input {
+.chat-composer input {
   flex: 1;
   height: 42px;
   border: 0;
@@ -720,7 +701,7 @@ button {
   outline: none;
 }
 
-.zap-empty {
+.chat-empty {
   flex: 1;
   display: grid;
   place-items: center;
@@ -1088,7 +1069,7 @@ button {
     grid-template-columns: minmax(0, 1fr) 300px;
   }
 
-  .zap {
+  .chat {
     grid-template-columns: 280px minmax(0, 1fr);
   }
 }
@@ -1098,7 +1079,7 @@ button {
     grid-template-columns: minmax(0, 1fr) 280px;
   }
 
-  .zap {
+  .chat {
     grid-template-columns: 260px minmax(0, 1fr);
   }
 }
@@ -1334,7 +1315,7 @@ button {
   font-size: 12px;
 }
 
-.zap-thread.is-drag .zap-canvas {
+.chat-thread.is-drag .chat-canvas {
   outline: 2px dashed #00a884;
   outline-offset: -8px;
 }
@@ -1489,16 +1470,16 @@ button.info-row {
   cursor: pointer;
 }
 
-.zap-canvas.theme-doodle {
+.chat-canvas.theme-doodle {
   background-image: radial-gradient(#1c2b33 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
-.zap-canvas.theme-green {
+.chat-canvas.theme-green {
   background: #0d2218;
 }
 
-.zap-canvas.theme-sand {
+.chat-canvas.theme-sand {
   background: #2a241b;
 }
 
@@ -1510,7 +1491,7 @@ button.info-row {
 }
 
 
-/* ---------- Polls (enquetes), styled like WhatsApp ---------- */
+/* ---------- Polls (enquetes) ---------- */
 .bubble.is-poll {
   width: min(330px, 82vw);
   --poll-fill: var(--accent);

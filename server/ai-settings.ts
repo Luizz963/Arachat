@@ -137,7 +137,7 @@ export function previewEnv(input: AiSettingsInput, env: Env): { env?: Env; error
 
 /** Rewrites only the managed lines of .env, keeping comments and every other setting. */
 export function writeEnvFile(updates: Partial<Record<Managed, string>>, file = ENV_FILE) {
-  const lines = existsSync(file) ? readFileSync(file, 'utf8').replace(/\r\n/g, '\n').split('\n') : ['# Chat Zap: configurações da IA. Este arquivo fica só neste computador.']
+  const lines = existsSync(file) ? readFileSync(file, 'utf8').replace(/\r\n/g, '\n').split('\n') : ['# Arachat: configurações da IA. Este arquivo fica só neste computador.']
   const pending = new Map(Object.entries(updates))
   const seen = new Set<string>()
   const out: string[] = []

@@ -210,7 +210,7 @@ export function answerQuestion(input: string, ctx: AnswerContext) {
 
   if (/\b(o que voc[eê] faz|o que voc[eê] sabe|como voc[eê] funciona|quem [eé] voc[eê]|quais comandos|o que d[aá] pra)\b/i.test(text)) {
     return {
-      text: 'Eu sou o assistente deste WhatsApp. Respondo pergunta básica e executo ação na conversa.',
+      text: 'Eu sou o assistente do Arachat. Respondo pergunta básica e executo ação na conversa.',
       ids: [] as string[],
     }
   }

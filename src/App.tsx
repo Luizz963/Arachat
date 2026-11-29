@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CommandChat } from './components/CommandChat'
-import { WhatsAppPanel } from './components/WhatsAppPanel'
+import { ChatPanel } from './components/ChatPanel'
 import { StoreProvider, useStore } from './store'
 
 function AppLock() {
@@ -21,7 +21,7 @@ function AppLock() {
         setError('')
       }}
     >
-      <strong>Chat Zap travado</strong>
+      <strong>Arachat travado</strong>
       <input
         value={pin}
         onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))}
@@ -36,7 +36,7 @@ function AppLock() {
 }
 
 /**
- * Asks before anything that changes WhatsApp for real (send, delete, rename…). A centered dialog
+ * Asks before anything that changes your chats for real (send, delete, rename…). A centered dialog
  * over a dimmed screen: the old thin bar at the bottom was easy to miss, so sends silently waited.
  */
 function ConfirmBar() {
@@ -67,7 +67,7 @@ function ConfirmBar() {
       >
         <strong id="confirm-title">Confirmar</strong>
         <p id="confirm-text">{pendingCommand.label}</p>
-        <span className="confirm-note">Isso mexe no seu WhatsApp de verdade.</span>
+        <span className="confirm-note">Isso muda suas conversas de verdade.</span>
         <div className="confirm-actions">
           <button type="button" className="confirm-cancel" onClick={cancelPending}>
             Cancelar
@@ -85,7 +85,7 @@ export function App() {
   return (
     <StoreProvider>
       <div className="app">
-        <WhatsAppPanel />
+        <ChatPanel />
         <CommandChat />
         <ConfirmBar />
         <AppLock />

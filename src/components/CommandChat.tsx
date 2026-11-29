@@ -295,7 +295,7 @@ export function CommandChat() {
     }
     if (parsed.phone) {
       const contact = await openNumber(parsed.phone)
-      if (!contact) throw new Error('Esse número não está no WhatsApp')
+      if (!contact) throw new Error('Esse número não está no Arachat')
       if (!parsed.detail?.trim()) {
         noteCommand(said, `Abri +${parsed.phone}.`, [contact.id])
         return
@@ -403,9 +403,9 @@ export function CommandChat() {
       return
     }
     if (parsed.assist === 'logout') {
-      confirmNote(said, 'Sair do WhatsApp neste aparelho?', [], async () => {
+      confirmNote(said, 'Sair da conta neste aparelho?', [], async () => {
         logout()
-        return 'Desconectei. O QR novo aparece quando o WhatsApp abrir de novo.'
+        return 'Você saiu. (modo teste: as conversas de teste começam de novo)'
       })
     }
   }
@@ -545,7 +545,7 @@ export function CommandChat() {
     const mention = messageMentions(template, contacts)
     if (mention.contacts.length || mention.unmatched.length) {
       if (!ready) {
-        setError('Conecte o WhatsApp pelo QR primeiro')
+        setError('O app ainda está conectando ao servidor. Tente de novo em alguns segundos.')
         return
       }
       if (mention.unmatched.length) {
@@ -580,7 +580,7 @@ export function CommandChat() {
     const parsed = parseCommand(template, contacts)
     const unrecognized = Boolean(template) && !parsed && !selected.length
     if (!ready && parsed?.assist !== 'help' && parsed?.assist !== 'lock-app' && !unrecognized) {
-      setError('Conecte o WhatsApp pelo QR primeiro')
+      setError('O app ainda está conectando ao servidor. Tente de novo em alguns segundos.')
       return
     }
     if (unrecognized) {
@@ -800,7 +800,7 @@ export function CommandChat() {
           <span>
             {ready
               ? 'Pergunta sobre as conversas ou pede uma ação'
-              : 'Conecte o WhatsApp pelo QR pra ele responder com as conversas'}
+              : 'Conectando ao servidor...'}
           </span>
         </div>
         <button
