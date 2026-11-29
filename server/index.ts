@@ -1,6 +1,8 @@
 import { createServer } from 'node:http'
 import { Server } from 'socket.io'
-import { decide, type AgentContext } from './agent.ts'
+import { decide, testAiSettings, type AgentContext } from './agent.ts'
+import { readAiSettings, saveAiSettings, type AiSettingsInput } from './ai-settings.ts'
+import { APP_ORIGINS, isAllowedOrigin } from './origin.ts'
 import type { CommandAction, CommandFile } from './whatsapp.ts'
 
 // `npm run dev:fake` (or `--fake`) swaps in a fake WhatsApp with invented chats, for safe testing.
@@ -65,9 +67,11 @@ const httpServer = createServer((_req, res) => {
 
 const io = new Server(httpServer, {
   cors: {
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: APP_ORIGINS,
     methods: ['GET', 'POST'],
   },
+  // CORS doesn't cover WebSockets: without this, any open website could use your WhatsApp.
+  allowRequest: (req, callback) => callback(null, isAllowedOrigin(req.headers.origin)),
   maxHttpBufferSize: 4e7,
 })
 
@@ -194,6 +198,25 @@ io.on('connection', (socket) => {
   socket.on('decide', async (ctx: AgentContext, ack) => {
     const result = await decide(ctx || { text: '' })
     ack?.(result)
+  })
+
+  // Settings screen for the AI. The key is saved in .env and never sent back, only its last 4 characters.
+  socket.on('ai-settings:get', (ack) => {
+    ack?.({ ok: true, settings: readAiSettings() })
+  })
+
+  socket.on('ai-settings:save', (input: AiSettingsInput, ack) => {
+    try {
+      const result = saveAiSettings(input || {})
+      if (result.ok) io.emit('ai-settings', result.settings)
+      ack?.(result)
+    } catch (error) {
+      ack?.({ ok: false, error: errorText(error, 'Não deu para salvar o arquivo .env') })
+    }
+  })
+
+  socket.on('ai-settings:test', async (input: AiSettingsInput, ack) => {
+    ack?.(await testAiSettings(input || {}))
   })
 
   socket.on('profile', async ({ contactId }: { contactId?: string }, ack) => {

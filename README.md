@@ -37,6 +37,7 @@ It runs on your own computer and connects to your WhatsApp through WhatsApp Web,
 **Privacy**
 - Lock a single chat or the whole app with a 4-digit PIN (stored only in this browser)
 - The server only listens on `127.0.0.1`, so other devices on your network can't reach it
+- Only the Chat Zap page can connect to the server, so other websites open in your browser can't read or send your messages
 
 ---
 
@@ -94,7 +95,15 @@ The login is saved in `wwebjs_auth/`, so next time it connects without a QR. To 
 
 The AI assistant is optional. Without it, the local command parser still handles all the commands in the help list.
 
-To turn it on, copy `.env.example` to `.env` and fill it in:
+**The easy way:** click the **IA** button at the top of the Assistente panel. Pick one:
+- **Sem IA:** no AI.
+- **Gemini:** paste a key from [Google AI Studio](https://aistudio.google.com/apikey).
+- **Ollama:** a local model, no key needed.
+- **Outro serviço:** any OpenAI-compatible API.
+
+Click **Testar** to check it works, then **Salvar**. The key is saved in `.env` on your computer and is never shown again in the app, only its last 4 characters.
+
+**Or by hand:** copy `.env.example` to `.env` and fill it in:
 
 | Variable | What it does | Default |
 |---|---|---|
@@ -105,6 +114,7 @@ To turn it on, copy `.env.example` to `.env` and fill it in:
 | `HOST` | Server address | `127.0.0.1` |
 | `PUPPETEER_EXECUTABLE_PATH` | Path to Chrome, if not in the default place | auto-detected |
 | `FAKE_WHATSAPP` | `1` starts fake mode, same as `--fake` | — |
+| `CHAT_AI` | `off` turns the AI off, even with a key saved | — |
 
 With no key and no `CHAT_BASE_URL`, the app looks for a local **Ollama** on `http://127.0.0.1:11434` and uses its first model.
 
@@ -156,6 +166,8 @@ server/
   fake-whatsapp.ts       Fake WhatsApp with invented data (same API as whatsapp.ts)
   *.browser.js           Scripts that run inside WhatsApp Web to read chats, messages, polls, media
   agent.ts               Optional AI model call
+  ai-settings.ts         AI settings screen backend (reads and writes .env)
+  origin.ts              Only the Chat Zap page may connect
   persist.ts             Chat cache in data/cache.json
 src/
   App.tsx                Layout, app lock, confirmation dialog
@@ -164,6 +176,7 @@ src/
   components/
     WhatsAppPanel.tsx    Chat list, conversation, menus
     CommandChat.tsx      Assistant panel and bulk send
+    AiSettings.tsx       AI settings screen
 tests/                   Automated tests + manual test script
 ```
 

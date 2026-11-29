@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { formatClock } from '../format'
-import { AtIcon, AttachIcon, CloseIcon, MicIcon, SendIcon, UsersIcon } from '../icons'
+import { AtIcon, AttachIcon, CloseIcon, GearIcon, MicIcon, SendIcon, UsersIcon } from '../icons'
+import { AiSettingsDialog, aiLabel, useAiSettings } from './AiSettings'
 import { answerQuestion, instantAnswer, pendingDigest, suggestReply, summarizeChat, todayDigest, unreadDigest } from '../assist'
 import { request } from '../api'
 import { LOCAL_NOTES, assistantHelp, closestExample, fold, looseContacts, messageMentions, parseCommand, type ParsedCommand } from '../commands'
@@ -102,6 +103,8 @@ export function CommandChat() {
   const [action, setAction] = useState<CommandAction>('text')
   const [file, setFile] = useState<CommandFile | null>(null)
   const [draggingFile, setDraggingFile] = useState(false)
+  const [aiSettings, setAiSettings] = useAiSettings()
+  const [aiOpen, setAiOpen] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const focusRef = useRef('')
   const fileRef = useRef<HTMLInputElement>(null)
@@ -792,7 +795,7 @@ export function CommandChat() {
       }}
     >
       <header className="cmd-head">
-        <div>
+        <div className="cmd-head-text">
           <strong>Assistente</strong>
           <span>
             {ready
@@ -800,7 +803,17 @@ export function CommandChat() {
               : 'Conecte o WhatsApp pelo QR pra ele responder com as conversas'}
           </span>
         </div>
+        <button
+          type="button"
+          className={`ai-chip ${aiSettings && aiSettings.provider !== 'off' && (aiSettings.provider !== 'gemini' || aiSettings.hasKey) ? 'is-on' : ''}`}
+          onClick={() => setAiOpen(true)}
+          title="Configurar a inteligência artificial"
+        >
+          <GearIcon size={14} />
+          <span>{aiLabel(aiSettings)}</span>
+        </button>
       </header>
+      {aiOpen ? <AiSettingsDialog settings={aiSettings} onClose={() => setAiOpen(false)} onSaved={setAiSettings} /> : null}
 
       <div className="cmd-log" ref={logRef}>
         {commandMessages.length === 0 ? (

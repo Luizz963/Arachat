@@ -1,8 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs'
 import http from 'node:http'
 import https from 'node:https'
 import tls from 'node:tls'
-import { fileURLToPath } from 'node:url'
+import { currentKey, GEMINI_MODEL, GEMINI_URL, loadEnvFile, previewEnv, type AiSettingsInput, type Env } from './ai-settings.ts'
 
 export type AgentDecision =
   | { kind: 'answer'; text: string }
@@ -32,23 +31,6 @@ const ACTIONS = new Set([
   'search',
 ])
 
-let envLoaded = false
-
-function loadEnv() {
-  if (envLoaded) return
-  envLoaded = true
-  const path = fileURLToPath(new URL('../.env', import.meta.url))
-  if (!existsSync(path)) return
-  for (const line of readFileSync(path, 'utf8').split('\n')) {
-    const trimmed = line.trim()
-    if (!trimmed || trimmed.startsWith('#')) continue
-    const cut = trimmed.indexOf('=')
-    if (cut < 1) continue
-    const key = trimmed.slice(0, cut).trim()
-    const value = trimmed.slice(cut + 1).trim().replace(/^["']|["']$/g, '')
-    if (!process.env[key]) process.env[key] = value
-  }
-}
 
 function parseDecision(raw: string): AgentDecision | null {
   const start = raw.indexOf('{')
@@ -77,29 +59,59 @@ function parseDecision(raw: string): AgentDecision | null {
   return null
 }
 
-async function endpoint() {
-  loadEnv()
-  const key = process.env.CHAT_API_KEY || process.env.GEMINI_API_KEY || ''
-  const configured = process.env.CHAT_BASE_URL?.replace(/\/$/, '')
+type Target = { url: string; key: string; model: string }
+
+/** Which model to call for these settings, or null when there is no AI (the rules answer instead). */
+export async function endpointFor(env: Env): Promise<Target | null> {
+  if ((env.CHAT_AI || '').trim().toLowerCase() === 'off') return null
+  const key = currentKey(env)
+  const configured = env.CHAT_BASE_URL?.trim().replace(/\/+$/, '')
+  const model = env.CHAT_MODEL?.trim()
+  const gemini = !configured || configured.includes('generativelanguage.googleapis.com')
   if (key) {
-    return {
-      url: `${configured || 'https://generativelanguage.googleapis.com/v1beta/openai'}/chat/completions`,
-      key,
-      model: process.env.CHAT_MODEL || 'gemini-3.5-flash-lite',
-    }
+    return { url: `${configured || GEMINI_URL}/chat/completions`, key, model: model || (gemini ? GEMINI_MODEL : 'llama3.2') }
   }
-  if (configured) {
-    return { url: `${configured}/chat/completions`, key: '', model: process.env.CHAT_MODEL || 'llama3.2' }
-  }
+  // Gemini chosen (e.g. .env copied from .env.example) but no key yet: no AI, not an error on every request.
+  if (configured && gemini) return null
+  if (configured) return { url: `${configured}/chat/completions`, key: '', model: model || 'llama3.2' }
   try {
     const probe = await fetch('http://127.0.0.1:11434/api/tags', { signal: AbortSignal.timeout(800) })
     if (!probe.ok) return null
     const body = (await probe.json()) as { models?: { name?: string }[] }
-    const model = process.env.CHAT_MODEL || body.models?.find((item) => item.name)?.name || ''
-    if (!model) return null
-    return { url: 'http://127.0.0.1:11434/v1/chat/completions', key: '', model }
+    const found = model || body.models?.find((item) => item.name)?.name || ''
+    if (!found) return null
+    return { url: 'http://127.0.0.1:11434/v1/chat/completions', key: '', model: found }
   } catch {
     return null
+  }
+}
+
+async function endpoint() {
+  loadEnvFile()
+  return endpointFor(process.env)
+}
+
+/** "Testar" on the settings screen: one tiny request with the settings typed so far, saved or not. */
+export async function testAiSettings(input: AiSettingsInput): Promise<{ ok: true; model: string } | { ok: false; error: string }> {
+  loadEnvFile()
+  const preview = previewEnv(input, process.env)
+  if (!preview.env) return { ok: false, error: preview.error || 'Configuração inválida' }
+  if (input.provider === 'off') return { ok: false, error: 'A IA está desligada. Os comandos continuam funcionando sem ela.' }
+  const target = await endpointFor(preview.env)
+  if (!target) {
+    return {
+      ok: false,
+      error:
+        input.provider === 'ollama'
+          ? 'O Ollama não respondeu neste computador. Abra o Ollama e baixe um modelo (ex.: ollama pull llama3.2).'
+          : 'Falta a chave ou o endereço do serviço.',
+    }
+  }
+  try {
+    await complete(target, 'Responda só com a palavra: ok', 'Teste de conexão')
+    return { ok: true, model: target.model }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'O modelo não respondeu' }
   }
 }
 
