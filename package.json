@@ -2,6 +2,8 @@
   "name": "chat-zap",
   "private": true,
   "version": "0.0.1",
+  "description": "WhatsApp desktop app with an assistant that understands commands in plain Portuguese",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:web\"",
