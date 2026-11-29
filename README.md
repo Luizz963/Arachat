@@ -9,6 +9,24 @@ It runs on your own computer and connects to your WhatsApp through WhatsApp Web,
 > [!WARNING]
 > This is an unofficial project, not affiliated with WhatsApp or Meta. It uses [whatsapp-web.js](https://github.com/pedroslopez/whatsapp-web.js), which automates WhatsApp Web. WhatsApp may ban numbers that send automated or bulk messages. Use a spare number for testing, and only message people who agreed to it.
 
+## Try it in 1 minute, no WhatsApp needed
+
+```bash
+git clone https://github.com/Luizz963/zap-service.git
+cd zap-service
+npm install
+npm run dev:fake
+```
+
+Open **http://localhost:5173** and type `manda oi pra Ana` in the Assistente panel. Everyone in fake mode is invented, and nothing connects to WhatsApp. On Windows, you can also just double-click `start-fake.bat`.
+
+## Built with
+
+- **Front end:** React 19, TypeScript, Vite
+- **Back end:** Node.js, Socket.IO (real-time updates), whatsapp-web.js + Puppeteer
+- **AI (optional):** Gemini, Ollama or any OpenAI-compatible API
+- **Quality:** Node's built-in test runner, TypeScript type checks, GitHub Actions on every push
+
 ---
 
 ## Features
@@ -148,7 +166,8 @@ The automated tests use Node's built-in test runner. They cover:
 - The Portuguese command parser
 - Group name matching
 - WhatsApp message IDs
-- The AI endpoint call
+- The AI endpoint call and the AI settings (the key never goes back to the browser)
+- The security check that blocks other websites from connecting
 - The fake WhatsApp
 
 They also run on GitHub on every push, together with the type check and build (see [.github/workflows/test.yml](.github/workflows/test.yml)). The badge at the top shows the result.
@@ -188,7 +207,8 @@ These folders hold private data and are excluded by `.gitignore`. **Never commit
 
 | Path | Contains |
 |---|---|
-| `wwebjs_auth/`, `.wwebjs_cache/` | Your WhatsApp login session |
+| `wwebjs_auth/` | Your WhatsApp login session |
+| `.wwebjs_cache/` | A saved copy of the WhatsApp Web page (no login, no messages) |
 | `data/` | Cached chats and messages |
 | `.env` | Your API key |
 
@@ -204,4 +224,4 @@ Anyone with a copy of `wwebjs_auth/` can use your WhatsApp. If it leaks, remove 
 | QR never appears / Chrome error | Install Google Chrome, or set `PUPPETEER_EXECUTABLE_PATH` to your Chrome. |
 | `--use-system-ca` is not a valid option | Update Node.js to 22.15 or newer. |
 | Chats or messages suddenly empty in real mode | WhatsApp Web changed. Update `whatsapp-web.js` (`npm update whatsapp-web.js`) and check the `server/*.browser.js` scripts. |
-| "Sem modelo configurado" | The AI isn't set up. Fill in `.env` (see [Configuration](#configuration)), or ignore it: local commands still work. |
+| "Sem modelo configurado" | The AI isn't set up. Click the **IA** button in the Assistente panel (see [Configuration](#configuration)), or ignore it: local commands still work. |
