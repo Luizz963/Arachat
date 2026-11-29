@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { GEMINI_URL, planAiSettings, readAiSettings, saveAiSettings, type Env } from '../server/ai-settings.ts'
-import { endpointFor } from '../server/agent.ts'
+import { endpointFor, withStatus } from '../server/agent.ts'
 
 const KEY = 'AIzaTESTKEY0000000000000006789'
 
@@ -89,4 +89,12 @@ test('clear errors for missing or wrong values', () => {
   assert.match(planAiSettings({ provider: 'custom', baseUrl: 'ftp://x', model: 'm' }, {}).error || '', /Endereço inválido/)
   assert.equal(planAiSettings({ provider: 'custom', baseUrl: 'https://api.x.example/v1' }, {}).error, 'Digite o nome do modelo.')
   assert.equal(planAiSettings({ provider: 'hack' }, {}).error, 'Escolha uma opção de IA.')
+})
+
+test('the IA button only says an AI is on when it can really answer', async () => {
+  const view = { model: '', baseUrl: '', keyHint: '' }
+  assert.equal((await withStatus({ ...view, provider: 'off', hasKey: true })).ready, false)
+  assert.equal((await withStatus({ ...view, provider: 'gemini', hasKey: false })).ready, false, 'Gemini without a key')
+  assert.equal((await withStatus({ ...view, provider: 'gemini', hasKey: true })).ready, true)
+  assert.equal((await withStatus({ ...view, provider: 'custom', hasKey: false, baseUrl: 'https://api.x.example/v1' })).ready, true)
 })

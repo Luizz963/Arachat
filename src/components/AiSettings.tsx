@@ -3,7 +3,8 @@ import { request, socket } from '../api'
 import { CloseIcon } from '../icons'
 
 export type AiProvider = 'off' | 'gemini' | 'ollama' | 'custom'
-export type AiSettingsView = { provider: AiProvider; model: string; baseUrl: string; hasKey: boolean; keyHint: string }
+/** `ready`: the assistant can use an AI right now (for Ollama: it is installed and answering). */
+export type AiSettingsView = { provider: AiProvider; model: string; baseUrl: string; hasKey: boolean; keyHint: string; ready?: boolean }
 
 const GEMINI_KEY_PAGE = 'https://aistudio.google.com/apikey'
 
@@ -11,8 +12,15 @@ export function aiLabel(settings: AiSettingsView | null) {
   if (!settings) return 'IA'
   if (settings.provider === 'off') return 'IA desligada'
   if (settings.provider === 'gemini') return settings.hasKey ? 'IA: Gemini' : 'IA: falta a chave'
-  if (settings.provider === 'ollama') return 'IA: Ollama'
+  // With nothing set up the app only looks for Ollama, so say "Sem IA" unless it really answered.
+  if (settings.provider === 'ollama') return settings.ready ? 'IA: Ollama' : 'Sem IA'
   return 'IA: outro serviço'
+}
+
+/** Which option the dialog opens on: "Sem IA" when Ollama is only a guess that didn't answer. */
+function shownProvider(settings: AiSettingsView | null): AiProvider {
+  if (!settings) return 'off'
+  return settings.provider === 'ollama' && settings.ready === false ? 'off' : settings.provider
 }
 
 /** Current AI settings from the server, kept fresh when they change (in this tab or another). */
@@ -53,7 +61,7 @@ export function AiSettingsDialog({
   onClose: () => void
   onSaved: (settings: AiSettingsView) => void
 }) {
-  const [provider, setProvider] = useState<AiProvider>(settings?.provider ?? 'off')
+  const [provider, setProvider] = useState<AiProvider>(shownProvider(settings))
   const [key, setKey] = useState('')
   const [showKey, setShowKey] = useState(false)
   const [model, setModel] = useState(settings?.model ?? '')

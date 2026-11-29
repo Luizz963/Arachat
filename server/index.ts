@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { Server } from 'socket.io'
-import { decide, testAiSettings, type AgentContext } from './agent.ts'
+import { decide, testAiSettings, withStatus, type AgentContext } from './agent.ts'
 import { readAiSettings, saveAiSettings, type AiSettingsInput } from './ai-settings.ts'
 import { APP_ORIGINS, isAllowedOrigin } from './origin.ts'
 import type { CommandAction, CommandFile } from './whatsapp.ts'
@@ -201,15 +201,20 @@ io.on('connection', (socket) => {
   })
 
   // Settings screen for the AI. The key is saved in .env and never sent back, only its last 4 characters.
-  socket.on('ai-settings:get', (ack) => {
-    ack?.({ ok: true, settings: readAiSettings() })
+  socket.on('ai-settings:get', async (ack) => {
+    ack?.({ ok: true, settings: await withStatus(readAiSettings()) })
   })
 
-  socket.on('ai-settings:save', (input: AiSettingsInput, ack) => {
+  socket.on('ai-settings:save', async (input: AiSettingsInput, ack) => {
     try {
       const result = saveAiSettings(input || {})
-      if (result.ok) io.emit('ai-settings', result.settings)
-      ack?.(result)
+      if (!result.ok) {
+        ack?.(result)
+        return
+      }
+      const settings = await withStatus(result.settings)
+      io.emit('ai-settings', settings)
+      ack?.({ ok: true, settings })
     } catch (error) {
       ack?.({ ok: false, error: errorText(error, 'Não deu para salvar o arquivo .env') })
     }

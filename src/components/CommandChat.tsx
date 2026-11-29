@@ -805,7 +805,7 @@ export function CommandChat() {
         </div>
         <button
           type="button"
-          className={`ai-chip ${aiSettings && aiSettings.provider !== 'off' && (aiSettings.provider !== 'gemini' || aiSettings.hasKey) ? 'is-on' : ''}`}
+          className={`ai-chip ${aiSettings?.ready ? 'is-on' : ''}`}
           onClick={() => setAiOpen(true)}
           title="Configurar a inteligência artificial"
         >

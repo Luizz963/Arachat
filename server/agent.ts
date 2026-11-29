@@ -1,7 +1,7 @@
 import http from 'node:http'
 import https from 'node:https'
 import tls from 'node:tls'
-import { currentKey, GEMINI_MODEL, GEMINI_URL, loadEnvFile, previewEnv, type AiSettingsInput, type Env } from './ai-settings.ts'
+import { currentKey, GEMINI_MODEL, GEMINI_URL, loadEnvFile, previewEnv, type AiSettingsInput, type AiSettingsView, type Env } from './ai-settings.ts'
 
 export type AgentDecision =
   | { kind: 'answer'; text: string }
@@ -89,6 +89,16 @@ export async function endpointFor(env: Env): Promise<Target | null> {
 async function endpoint() {
   loadEnvFile()
   return endpointFor(process.env)
+}
+
+/**
+ * Adds `ready`: can the assistant use an AI right now? With nothing set up, the app looks for
+ * Ollama, so "ollama" alone doesn't mean there is an AI: only if Ollama actually answers.
+ */
+export async function withStatus(view: AiSettingsView, env: Env = process.env) {
+  const ready =
+    view.provider === 'off' ? false : view.provider === 'gemini' ? view.hasKey : view.provider === 'custom' ? true : Boolean(await endpointFor(env))
+  return { ...view, ready }
 }
 
 /** "Testar" on the settings screen: one tiny request with the settings typed so far, saved or not. */
