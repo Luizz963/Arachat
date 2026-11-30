@@ -21,7 +21,7 @@ export function chatExportHtml(name: string, rows: ChatMessage[]) {
       return `<article><header>${escapeHtml(when)} — ${escapeHtml(who)}</header><p>${text}</p>${media}</article>`
     })
     .join('')
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(name)}</title><style>body{font-family:sans-serif;background:#0b141a;color:#e9edef;margin:24px}article{margin:0 0 16px;padding:12px;background:#202c33;border-radius:8px}img,video{max-width:320px;display:block}audio{width:280px}</style></head><body><h1>${escapeHtml(name)}</h1>${body || '<p>Sem mensagens.</p>'}</body></html>`
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(name)}</title><style>body{font-family:sans-serif;background:#0a0b0e;color:#eef1f6;margin:24px}article{margin:0 0 16px;padding:12px;background:#1a1d24;border-radius:8px}img,video{max-width:320px;display:block}audio{width:280px}</style></head><body><h1>${escapeHtml(name)}</h1>${body || '<p>Sem mensagens.</p>'}</body></html>`
 }
 
 export function downloadBlob(filename: string, body: string, type: string) {

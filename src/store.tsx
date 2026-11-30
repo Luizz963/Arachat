@@ -80,7 +80,8 @@ type Store = {
     kind: 'photo' | 'audio' | 'video' | 'document' | 'sticker' | 'gif',
     caption?: string,
   ) => Promise<void>
-  pendingCommand: { label: string; input: {
+  /** `danger`: the action can't be undone; its text goes on a red button ("Apagar para todos"). */
+  pendingCommand: { label: string; danger?: string; input: {
     type: CommandAction
     contactIds: string[]
     text?: string
@@ -89,7 +90,7 @@ type Store = {
     said?: string
     quiet?: boolean
   }; task?: () => Promise<void> } | null
-  askConfirm: (label: string, task: () => Promise<void>) => void
+  askConfirm: (label: string, task: () => Promise<void>, danger?: string) => void
   confirmPending: () => void
   cancelPending: () => void
   loadEarlier: (contactId: string, before: number) => Promise<number>
@@ -391,8 +392,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                       input.type === 'photo' ? 'a foto' : input.type === 'audio' ? 'o áudio' : input.type === 'video' ? 'o vídeo' : input.type === 'sticker' ? 'a figurinha' : input.type === 'gif' ? 'o GIF' : 'o arquivo'
                     }${input.file?.name ? ` “${input.file.name}”` : ''} para ${who}?${preview ? ` Legenda: “${preview}”` : ''}`
                   : `Enviar para ${who}?`
+      const danger =
+        input.type === 'delete'
+          ? input.text === 'me'
+            ? 'Apagar para mim'
+            : 'Apagar para todos'
+          : input.type === 'clear'
+            ? 'Limpar conversa'
+            : input.type === 'block'
+              ? 'Bloquear'
+              : undefined
       setPendingCommand({
         label,
+        danger,
         input: {
           type: input.type,
           contactIds: input.contactIds,
@@ -743,9 +755,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const pendingRef = useRef(pendingCommand)
   pendingRef.current = pendingCommand
-  const askConfirm = useCallback((label: string, task: () => Promise<void>) => {
+  const askConfirm = useCallback((label: string, task: () => Promise<void>, danger?: string) => {
     setPendingCommand({
       label,
+      danger,
       input: { type: 'text', contactIds: [] },
       task,
     })

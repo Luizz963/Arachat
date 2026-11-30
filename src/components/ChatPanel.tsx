@@ -16,6 +16,7 @@ import { startOfToday } from '../assist'
 import { LOCAL_NOTES } from '../commands'
 import { chatExportHtml, downloadBlob } from '../exportChat'
 import { loadDrafts, saveDrafts, savedPin } from '../local'
+import { HangingSpider, Pop, WebLoader, shake } from '../Spider'
 import { useStore } from '../store'
 import { PollBubble } from './PollBubble'
 import type { ChatMessage, ChatProfile, CommandAction, CommandFile, Contact, LibraryItem, Participant } from '../types'
@@ -63,9 +64,18 @@ const emptyProfile: ChatProfile = {
 
 const MEDIA_LABELS = new Set(['Foto', 'Áudio', 'Vídeo', 'Figurinha', 'Documento'])
 
-function Ticks({ status }: { status?: ChatMessage['status'] }) {
-  if (status === 'sent') return <span className="ticks">✓</span>
-  return <span className={`ticks ${status === 'read' ? 'is-read' : ''}`}>✓✓</span>
+/** Sent ✓, delivered ✓✓, read ✓✓ in blue. With `draw`, each new check is drawn as it appears. */
+function Ticks({ status, draw = false }: { status?: ChatMessage['status']; draw?: boolean }) {
+  const one = status === 'sent'
+  const label = one ? 'Enviada' : status === 'read' ? 'Lida' : 'Entregue'
+  return (
+    <span className={`ticks ${status === 'read' ? 'is-read' : ''} ${draw ? 'is-drawn' : ''}`} role="img" aria-label={label}>
+      <svg key={one ? 'one' : 'two'} width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path pathLength={1} d="M1.5 6 4.2 8.7 9.8 2.3" />
+        {one ? null : <path pathLength={1} d="M7.2 8.7 12.8 2.3" />}
+      </svg>
+    </span>
+  )
 }
 
 function clock(seconds: number) {
@@ -168,7 +178,7 @@ function statusLabel(status: string) {
 }
 
 function colorFor(id: string) {
-  const colors = ['#00a884', '#53bdeb', '#df9d3a', '#c486ea', '#06cf9c', '#ef5d6a', '#6aa3f9']
+  const colors = ['#2e8bff', '#53bdeb', '#df9d3a', '#c486ea', '#8b6cff', '#ef5d6a', '#6aa3f9']
   let hash = 0
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   return colors[hash % colors.length]!
@@ -313,6 +323,9 @@ export function ChatPanel() {
   const active = listed ?? (pinned?.id === activeContactId ? pinned : null)
   const thread = active ? (messagesByContact[active.id] ?? []) : []
   const visibleThread = thread
+  // Messages that arrive after the chat was opened slide in; the ones already there don't.
+  const openedAt = useMemo(() => Date.now(), [active?.id])
+  const pinGate = useRef<HTMLFormElement>(null)
   const matches = useMemo(() => {
     const needle = threadQuery.trim().toLowerCase()
     if (!needle) return [] as string[]
@@ -377,7 +390,7 @@ export function ChatPanel() {
       return
     }
     if (!threadQuery && !jumpId) node.scrollTop = node.scrollHeight
-  }, [newestId, thread.length, activeContactId, threadQuery])
+  }, [newestId, thread.length, activeContactId, threadQuery, active?.typing])
 
   const draftContact = useRef<string | null>(null)
   useEffect(() => {
@@ -873,9 +886,11 @@ export function ChatPanel() {
         </div>
         <div className="chat-rows">
           {!ready ? (
-            <p className="list-hint">Conectando ao servidor do Arachat...</p>
+            <WebLoader label="Conectando ao servidor do Arachat…" />
+          ) : contacts.length === 0 ? (
+            <WebLoader label="Carregando conversas…" />
           ) : filtered.length === 0 ? (
-            <p className="list-hint">Sincronizando suas conversas... isso pode levar alguns segundos.</p>
+            <p className="list-hint">Nenhuma conversa aqui.</p>
           ) : (
             filtered.map((contact) => {
               const last = messagesByContact[contact.id]?.at(-1)
@@ -961,6 +976,7 @@ export function ChatPanel() {
       >
         {!ready ? (
           <div className="connect-screen">
+            <HangingSpider size={96} />
             <h1>Arachat</h1>
             <p>Conectando ao servidor...</p>
           </div>
@@ -1084,11 +1100,13 @@ export function ChatPanel() {
             <div className={`chat-canvas theme-${theme}`} ref={scroller} onScroll={onCanvasScroll}>
               {lockedIds.includes(active.id) && !unlocked.includes(active.id) ? (
                 <form
+                  ref={pinGate}
                   className="lock-gate"
                   onSubmit={(event) => {
                     event.preventDefault()
                     if (!unlockPin(pinDraft)) {
-                      setPinError('PIN incorreto')
+                      setPinError('PIN errado. Confira e tente de novo.')
+                      shake(pinGate.current?.querySelector('input'))
                       return
                     }
                     setUnlocked((current) => [...current, active.id])
@@ -1108,11 +1126,12 @@ export function ChatPanel() {
                 const video = message.kind === 'video' && message.media
                 const caption = captionOf(message.text)
                 const hasCaption = Boolean(caption) && message.kind !== 'document'
+                const fresh = message.at >= openedAt
                 return (
                   <div
                     key={message.id}
                     id={`msg-${message.id}`}
-                    className={`bubble-row ${message.fromMe ? 'is-out' : 'is-in'} ${pickedIds.includes(message.id) ? 'is-picked' : ''} ${matches[matchAt] === message.id ? 'is-hit' : ''}`}
+                    className={`bubble-row ${message.fromMe ? 'is-out' : 'is-in'} ${fresh ? 'is-new' : ''} ${pickedIds.includes(message.id) ? 'is-picked' : ''} ${matches[matchAt] === message.id ? 'is-hit' : ''}`}
                     onClick={() => {
                       if (!selecting) return
                       setPickedIds((current) =>
@@ -1175,18 +1194,29 @@ export function ChatPanel() {
                       {message.reactions?.length ? (
                         <div className="reactions">
                           {message.reactions.map((reaction) => (
-                            <span key={`${reaction.emoji}-${reaction.author || ''}`}>{reaction.emoji}</span>
+                            <Pop key={`${reaction.emoji}-${reaction.author || ''}`} animate={Date.now() - openedAt > 800}>
+                              {reaction.emoji}
+                            </Pop>
                           ))}
                         </div>
                       ) : null}
                       <span className="bubble-meta">
                         {formatClock(message.at)}
-                        {message.fromMe ? <Ticks status={message.status} /> : null}
+                        {message.fromMe ? <Ticks status={message.status} draw={fresh} /> : null}
                       </span>
                     </div>
                   </div>
                 )
               })}
+              {active.typing && !(lockedIds.includes(active.id) && !unlocked.includes(active.id)) ? (
+                <div className="bubble-row is-in is-new" aria-label={active.typing}>
+                  <div className="bubble in typing-bubble">
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                </div>
+              ) : null}
             </div>
             {selecting ? (
               <div className="select-bar">
@@ -1570,7 +1600,7 @@ export function ChatPanel() {
                       <span>Mensagens temporárias</span>
                       <em>{profile.disappearing}</em>
                     </div>
-                    {infoLoading ? <p className="list-hint">Carregando dados...</p> : null}
+                    {infoLoading ? <WebLoader label="Carregando dados…" size={64} /> : null}
                     {library ? (
                       <div className="library-list">
                         <div className="library-tabs">
@@ -1788,6 +1818,7 @@ export function ChatPanel() {
           </>
         ) : (
           <div className="chat-empty">
+            <HangingSpider size={96} />
             <p>Selecione uma conversa à esquerda</p>
           </div>
         )}
@@ -1796,6 +1827,21 @@ export function ChatPanel() {
         <>
           <button type="button" className="scrim" aria-label="Fechar menu" onClick={() => setMenuMessage(null)} />
           <div className="msg-menu" style={{ top: menuPos.y, left: menuPos.x }}>
+            <div className="quick-reacts" role="group" aria-label="Reagir">
+              {['👍', '❤️', '😂', '😮', '😢', '🙏'].map((emoji, index) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  style={{ animationDelay: `${40 + index * 35}ms` }}
+                  onClick={() => {
+                    void runCommand({ type: 'react', contactIds: [active?.id || menuMessage.contactId], text: emoji, messageIds: [menuMessage.id] })
+                    setMenuMessage(null)
+                  }}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
             <button type="button" onClick={() => { setReplyTo({ id: menuMessage.id, preview: (menuMessage.text || menuMessage.kind || 'mensagem').slice(0, 80) }); setMenuMessage(null) }}>Responder</button>
             <button type="button" onClick={() => { void navigator.clipboard.writeText(menuMessage.text || ''); setMenuMessage(null) }}>Copiar</button>
             <button type="button" onClick={() => { setPickedIds([menuMessage.id]); setSelecting(true); setMenuMessage(null) }}>Selecionar</button>

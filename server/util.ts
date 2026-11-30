@@ -1,11 +1,11 @@
 import type { Contact } from './types.ts'
 
 const COLORS = [
-  '#00a884',
+  '#2e8bff',
   '#53bdeb',
   '#df9d3a',
   '#c486ea',
-  '#06cf9c',
+  '#8b6cff',
   '#ef5d6a',
   '#6aa3f9',
   '#f7a356',

@@ -5,6 +5,7 @@ import { AiSettingsDialog, aiLabel, useAiSettings } from './AiSettings'
 import { answerQuestion, instantAnswer, pendingDigest, suggestReply, summarizeChat, todayDigest, unreadDigest } from '../assist'
 import { request } from '../api'
 import { LOCAL_NOTES, assistantHelp, closestExample, fold, looseContacts, messageMentions, parseCommand, type ParsedCommand } from '../commands'
+import { Spider } from '../Spider'
 import { useStore } from '../store'
 import type { CommandAction, CommandFile, Contact } from '../types'
 
@@ -128,10 +129,13 @@ export function CommandChat() {
     setHighlight(0)
   }, [available.length, pickerOpen, activeMention?.query])
 
+  // What the person asked while the AI is still thinking; the spider "types" under it.
+  const [thinking, setThinking] = useState<string | null>(null)
+
   useEffect(() => {
     const node = logRef.current
     if (node) node.scrollTop = node.scrollHeight
-  }, [commandMessages.length])
+  }, [commandMessages.length, thinking])
 
   function addContact(contact: Contact) {
     setSelected((prev) => (prev.some((item) => item.id === contact.id) ? prev : [...prev, contact]))
@@ -169,14 +173,18 @@ export function CommandChat() {
     if (id) focusRef.current = id
   }
 
-  function confirmNote(said: string, question: string, contactIds: string[], task: () => Promise<string>) {
-    askConfirm(question, async () => {
-      try {
-        noteCommand(said, await task(), contactIds)
-      } catch (caught) {
-        noteCommand(said, caught instanceof Error ? caught.message : 'Não deu pra fazer isso', contactIds)
-      }
-    })
+  function confirmNote(said: string, question: string, contactIds: string[], task: () => Promise<string>, danger?: string) {
+    askConfirm(
+      question,
+      async () => {
+        try {
+          noteCommand(said, await task(), contactIds)
+        } catch (caught) {
+          noteCommand(said, caught instanceof Error ? caught.message : 'Não deu pra fazer isso', contactIds)
+        }
+      },
+      danger,
+    )
   }
 
   async function runFind(said: string, query: string) {
@@ -366,7 +374,7 @@ export function CommandChat() {
     }
     if (parsed.assist === 'group-leave') {
       if (!groupId) throw new Error('Abra o grupo ou diga o nome dele')
-      confirmNote(said, `Sair do grupo ${groupName}?`, [groupId], () => groupAction({ contactId: groupId, action: 'leave' }))
+      confirmNote(said, `Sair do grupo ${groupName}?`, [groupId], () => groupAction({ contactId: groupId, action: 'leave' }), 'Sair do grupo')
       return
     }
     if (parsed.assist === 'group-description') {
@@ -391,8 +399,12 @@ export function CommandChat() {
       const verb = action === 'remove' ? 'Remover' : action === 'promote' ? 'Promover' : 'Rebaixar'
       if (!groupId) throw new Error('Abra o grupo ou diga o nome dele')
       if (!person) throw new Error(`Diga quem, tipo: ${verb.toLowerCase()} o Bruno`)
-      confirmNote(said, `${verb} ${person.name} ${action === 'remove' ? 'do' : 'no'} grupo ${groupName}?`, [groupId, person.id], () =>
-        groupAction({ contactId: groupId, action, participantId: person.id }),
+      confirmNote(
+        said,
+        `${verb} ${person.name} ${action === 'remove' ? 'do' : 'no'} grupo ${groupName}?`,
+        [groupId, person.id],
+        () => groupAction({ contactId: groupId, action, participantId: person.id }),
+        action === 'remove' ? 'Remover do grupo' : undefined,
       )
       return
     }
@@ -588,8 +600,10 @@ export function CommandChat() {
       setError('')
       setOpenPicker(false)
       if (action === 'text' && !file) {
+        setThinking(template)
         try {
           const decision = await askModel(template)
+          setThinking(null)
           if (decision) {
             await applyDecision(template, decision)
             return
@@ -597,6 +611,8 @@ export function CommandChat() {
         } catch (caught) {
           setError(caught instanceof Error ? caught.message : 'O modelo não respondeu')
           return
+        } finally {
+          setThinking(null)
         }
       }
       await replyAsChat(template)
@@ -816,7 +832,7 @@ export function CommandChat() {
       {aiOpen ? <AiSettingsDialog settings={aiSettings} onClose={() => setAiOpen(false)} onSaved={setAiSettings} /> : null}
 
       <div className="cmd-log" ref={logRef}>
-        {commandMessages.length === 0 ? (
+        {commandMessages.length === 0 && !thinking ? (
           <div className="cmd-empty">
             <p>Pergunta em frase normal. O que manda mensagem só sai depois que você confirma.</p>
             <ul>
@@ -879,6 +895,22 @@ export function CommandChat() {
             )
           })
         )}
+        {thinking ? (
+          <>
+            <article className="cmd-msg user">
+              <p>{thinking}</p>
+            </article>
+            <div className="cmd-typing" role="status">
+              <Spider size={36} typing />
+              <span className="typing-bubble">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span className="cmd-typing-label">Assistente está pensando…</span>
+            </div>
+          </>
+        ) : null}
       </div>
 
       <div className="cmd-box">
