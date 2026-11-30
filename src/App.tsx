@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CommandChat } from './components/CommandChat'
 import { ChatPanel } from './components/ChatPanel'
+import { Login } from './components/Login'
 import { PetSpider, shake, stillMotion, type SpiderHandle } from './Spider'
 import { DEMO } from './api'
 import { StoreProvider, useStore } from './store'
@@ -118,8 +119,11 @@ function DemoBanner() {
   )
 }
 
-export function App() {
-  const app = (
+/** The sign-in screens until someone signs in on this browser, then the app. */
+function Screens() {
+  const { session } = useStore()
+  if (!session) return <Login />
+  return (
     <div className="app">
       <ChatPanel />
       <CommandChat />
@@ -127,15 +131,18 @@ export function App() {
       <AppLock />
     </div>
   )
+}
+
+export function App() {
   return (
     <StoreProvider>
       {DEMO ? (
         <div className="demo-shell">
           <DemoBanner />
-          {app}
+          <Screens />
         </div>
       ) : (
-        app
+        <Screens />
       )}
     </StoreProvider>
   )

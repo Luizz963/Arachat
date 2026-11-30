@@ -21,6 +21,7 @@ import type {
   ConnectionState,
   Contact,
   LibraryItem,
+  MeUser,
   Participant,
   Poll,
 } from './types.ts'
@@ -29,7 +30,11 @@ import { colorFor, initials, renderTemplate, sleep, toBase64 } from './util.ts'
 export const chatEvents = new Emitter()
 
 const MIN = 60_000
-const ME = { id: 'u_me', name: 'Modo teste', initials: 'MT' }
+const TEST_ME: MeUser = { id: 'u_me', name: 'Modo teste', initials: 'MT' }
+/** Who I am: the test profile until someone signs in (setMyProfile). */
+const ME: MeUser = { ...TEST_ME }
+/** The photo picked at sign-in; without one, my avatar is my initials. */
+let myPhoto: string | undefined
 
 type Person = { id: string; name: string; phone: string; about: string }
 type GroupInfo = { members: string[]; admins: string[]; description: string; left?: boolean }
@@ -88,10 +93,15 @@ function svgData(svg: string) {
   return `data:image/svg+xml;base64,${toBase64(svg)}`
 }
 
+/** A name typed at sign-in can hold < or &, which would break the SVG. */
+function escapeXml(text: string) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
 function avatar(name: string, color: string) {
   return svgData(
     `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="${color}"/>` +
-      `<text x="48" y="50" font-family="Arial, sans-serif" font-size="36" font-weight="bold" fill="#fff" text-anchor="middle" dominant-baseline="middle">${initials(name)}</text></svg>`,
+      `<text x="48" y="50" font-family="Arial, sans-serif" font-size="36" font-weight="bold" fill="#fff" text-anchor="middle" dominant-baseline="middle">${escapeXml(initials(name))}</text></svg>`,
   )
 }
 
@@ -308,7 +318,7 @@ function seed() {
     { id: P.pedro!, name: 'Pedro Lima', unread: 1, text: 'Foto', at: ago(120) },
     { id: P.érica!, name: 'Érica', unread: 0, text: 'Vídeo', at: ago(300) },
   )
-  photos.set(ME.id, avatar(ME.name, '#6a7175'))
+  photos.set(ME.id, myPhoto ?? avatar(ME.name, '#6a7175'))
 }
 
 // ---------- automatic behaviour ----------
@@ -958,11 +968,30 @@ export async function groupAction(input: {
   return 'Foto do grupo atualizada.'
 }
 
+/** After sign-in: my name, photo and recado replace the test profile, for everyone connected. */
+export function setMyProfile(input: { name?: string; about?: string; photo?: string; phone?: string }) {
+  const name = (input.name || '').trim().slice(0, 40)
+  if (!name) throw new Error('Digite seu nome')
+  ME.name = name
+  ME.initials = initials(name)
+  ME.about = (input.about || '').trim().slice(0, 140) || undefined
+  ME.phone = input.phone
+  // Only a real picture; anything else (or nothing) becomes the initials.
+  myPhoto = input.photo && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(input.photo) ? input.photo : undefined
+  const photo = myPhoto ?? avatar(name, '#2e8bff')
+  photos.set(ME.id, photo)
+  if (state.status === 'ready') setState({ me: { ...ME } })
+  chatEvents.emit('photos', [{ id: ME.id, photo }])
+  return { ...ME }
+}
+
 export async function logout() {
   await stopChats()
   chats.clear()
   messages.clear()
   photos.clear()
+  Object.assign(ME, TEST_ME, { phone: undefined, about: undefined })
+  myPhoto = undefined
   setState({ status: 'idle', me: null })
   // There are no accounts yet: "Sair" starts the test chats again from zero.
   later(1500, () => void startChats())

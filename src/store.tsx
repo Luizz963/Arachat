@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { request, requestNow, socket } from './api'
+import { clearSession, loadSession, saveSession, type Session } from './session'
 import { mediaFields, pendingMessage, replaceLocalMessage, upsertMessage } from './messages'
 import type { LocalCommand } from './commands'
 import { loadAppLocked, loadCommandLog, loadLists, loadLocked, loadPins, loadTheme, saveAppLocked, saveCommandLog, saveLists, saveLocked, savePins, savePin, saveTheme, savedPin, type LocalList, type ThemeId } from './local'
@@ -108,6 +109,10 @@ type Store = {
     quiet?: boolean
   }) => Promise<void>
   logout: () => void
+  /** Who signed in on this browser; null shows the sign-in screens. */
+  session: Session | null
+  /** Called when the sign-in screens finish. */
+  signIn: (session: Session, remember: boolean) => void
 }
 
 const StoreContext = createContext<Store | null>(null)
@@ -115,6 +120,9 @@ const StoreContext = createContext<Store | null>(null)
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<ConnectionState['status']>('idle')
   const [online, setOnline] = useState(socket.connected)
+  const [session, setSession] = useState<Session | null>(() => loadSession())
+  const sessionRef = useRef(session)
+  sessionRef.current = session
   const [me, setMe] = useState<ConnectionState['me']>(null)
   const [contacts, setContacts] = useState<Contact[]>([])
   const [photos, setPhotos] = useState<Record<string, string>>({})
@@ -167,12 +175,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setActiveContactIdState((current) => current ?? payload.chats[0]?.id ?? null)
     }
 
-    const onConnect = () => setOnline(true)
+    // The server forgets my profile when it restarts (and the demo restarts on every visit),
+    // so the saved sign-in is sent again on each connection.
+    const applySession = () => {
+      const current = sessionRef.current
+      if (current) socket.emit('auth:profile', { name: current.name, about: current.about, photo: current.photo, phone: current.phone })
+    }
+    const onConnect = () => {
+      setOnline(true)
+      applySession()
+    }
     const onDisconnect = () => setOnline(false)
     socket.on('connect', onConnect)
     socket.on('disconnect', onDisconnect)
     // It may have connected between the first render and now.
     setOnline(socket.connected)
+    if (socket.connected) applySession()
     socket.on('snapshot', onSnapshot)
     socket.on('state', applyState)
     socket.on('photos', onPhotos)
@@ -752,8 +770,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [runCommand])
   const cancelPending = useCallback(() => setPendingCommand(null), [])
 
+  const signIn = useCallback((next: Session, remember: boolean) => {
+    saveSession(next, remember)
+    setSession(next)
+  }, [])
+
   const logout = useCallback(() => {
     socket.emit('logout')
+    clearSession()
+    setSession(null)
     setContacts([])
     setPhotos({})
     setMessagesByContact({})
@@ -818,6 +843,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       sendBlast,
       runCommand,
       logout,
+      session,
+      signIn,
     }),
     [
       status,
@@ -875,6 +902,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       sendBlast,
       runCommand,
       logout,
+      session,
+      signIn,
     ],
   )
 

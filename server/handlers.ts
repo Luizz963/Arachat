@@ -1,5 +1,6 @@
 // The chat side of the server, with nothing that needs Node: the real server (index.ts) runs it
 // for each Socket.IO connection, and the browser demo (src/demo/socket.ts) runs it in the page.
+import { requestCode, verifyCode } from './auth.ts'
 import type { CommandAction, CommandFile } from './types.ts'
 import {
   chatEvents,
@@ -26,6 +27,7 @@ import {
   sendChatFile,
   sendText,
   sendTyping,
+  setMyProfile,
   startCall,
   votePoll,
 } from './chats.ts'
@@ -194,6 +196,37 @@ export function registerChatHandlers(socket: ClientSocket) {
     ack?.({ ok: true, messages })
   })
 
+  // Sign-in. No SMS service yet: the code comes back to the app to show on screen (it's also
+  // printed here). Real accounts will also need a session token; for now there's one profile.
+  socket.on('auth:request-code', ({ country, phone }: { country?: string; phone?: string }, ack) => {
+    try {
+      const request = requestCode(country || '', phone || '')
+      console.log(`[arachat] Código para ${request.phone}: ${request.code}`)
+      ack?.({ ok: true, phone: request.phone, devCode: request.code })
+    } catch (error) {
+      ack?.({ ok: false, error: errorText(error, 'Número inválido') })
+    }
+  })
+
+  socket.on('auth:verify', ({ phone, code }: { phone?: string; code?: string }, ack) => {
+    try {
+      const verified = verifyCode(phone || '', code || '')
+      ack?.({ ok: true, ...verified })
+    } catch (error) {
+      ack?.({ ok: false, error: errorText(error, 'Código errado') })
+    }
+  })
+
+  socket.on('auth:profile', (input: { name?: string; about?: string; photo?: string; phone?: string }, ack) => {
+    try {
+      // Saved first: with `ack?.(f())`, f would not even run when the app sends no callback.
+      const me = setMyProfile(input || {})
+      ack?.({ ok: true, me })
+    } catch (error) {
+      ack?.({ ok: false, error: errorText(error, 'Não deu para salvar o perfil') })
+    }
+  })
+
   socket.on('logout', async (ack) => {
     await logout()
     ack?.({ ok: true })
@@ -298,7 +331,8 @@ export function registerChatHandlers(socket: ClientSocket) {
   socket.on('call', async ({ contactId, video }: { contactId?: string; video?: boolean }, ack) => {
     try {
       if (!contactId) throw new Error('Escolha a conversa')
-      ack?.({ ok: true, ...(await startCall(contactId, Boolean(video))) })
+      const call = await startCall(contactId, Boolean(video))
+      ack?.({ ok: true, ...call })
     } catch (error) {
       ack?.({ ok: false, error: errorText(error, 'Falha na chamada') })
     }

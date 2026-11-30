@@ -71,3 +71,43 @@ test('the AI is off, and the app falls back to its own rules', async () => {
   assert.equal(save.ok, false)
   assert.match(save.error, /demonstração/)
 })
+
+test('sign-in: number → code → profile, and my name reaches the app', async () => {
+  const sent = await ask<{ ok: boolean; phone: string; devCode: string }>('auth:request-code', { country: 'BR', phone: '(11) 91234-5678' })
+  assert.equal(sent.ok, true)
+  assert.equal(sent.phone, '+5511912345678')
+  const wrong = await ask<{ ok: boolean; error: string }>('auth:verify', { phone: sent.phone, code: sent.devCode === '000000' ? '111111' : '000000' })
+  assert.equal(wrong.ok, false)
+  const right = await ask<{ ok: boolean }>('auth:verify', { phone: sent.phone, code: sent.devCode })
+  assert.equal(right.ok, true)
+
+  const state = new Promise<{ me: { name: string; about?: string } }>((resolve) => {
+    const listener = (next: { me: { name: string } | null }) => {
+      if (next.me?.name !== 'Luiz Teste') return
+      socket.off('state', listener)
+      resolve(next as { me: { name: string; about?: string } })
+    }
+    socket.on('state', listener)
+  })
+  const saved = await ask<{ ok: boolean }>('auth:profile', { name: '  Luiz Teste ', about: 'Disponível', phone: sent.phone })
+  assert.equal(saved.ok, true)
+  const { me } = await state
+  assert.equal(me.about, 'Disponível')
+  const empty = await ask<{ ok: boolean; error: string }>('auth:profile', { name: '   ' })
+  assert.equal(empty.ok, false)
+  assert.match(empty.error, /nome/)
+})
+
+test('the saved profile is applied even when the app sends it without waiting for an answer', async () => {
+  const state = new Promise<{ me: { name: string } }>((resolve) => {
+    const listener = (next: { me: { name: string } | null }) => {
+      if (next.me?.name !== 'Sem Resposta') return
+      socket.off('state', listener)
+      resolve(next as { me: { name: string } })
+    }
+    socket.on('state', listener)
+  })
+  // This is how the store re-sends the saved sign-in on every connection: no callback.
+  socket.emit('auth:profile', { name: 'Sem Resposta' })
+  assert.equal((await state).me.name, 'Sem Resposta')
+})

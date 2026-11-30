@@ -4,6 +4,10 @@ export type MeUser = {
   id: string
   name: string
   initials: string
+  /** After sign-in: the number used to sign in, with country code (+5511912345678). */
+  phone?: string
+  /** After sign-in: the "recado" under the name. */
+  about?: string
 }
 
 export type Contact = {
