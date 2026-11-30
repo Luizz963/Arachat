@@ -281,12 +281,33 @@ function seed() {
   add(text(P.pedro!, 'Fechou o pix? A chave é pedro@email.com', ago(3 * 60 + 5), P.pedro))
   patchMessage(P.pedro!, mine.id, { reactions: [{ emoji: '👍', fromMe: false, author: P.pedro }] })
 
-  // Bruno: long history, to test "carregar mensagens anteriores".
-  const brunoOld: ChatMessage[] = []
-  for (let index = 1; index <= 60; index++) {
-    const fromBruno = index % 3 !== 0
-    brunoOld.push(text(P.bruno!, `Mensagem antiga nº ${index}`, ago(5 * 24 * 60 - index * 90), fromBruno ? P.bruno : ''))
-  }
+  // Bruno: a long history (60 messages over a few days), to test "carregar mensagens anteriores".
+  // B = Bruno, M = me.
+  const BRUNO_HISTORY: [ 'B' | 'M', string][] = [
+    ['B', 'E aí, sumido! Tudo certo?'], ['B', 'Viu o jogo ontem?'], ['M', 'Tudo certo! Vi sim, que virada'],
+    ['B', 'Aquele gol no final foi muito bom'], ['B', 'Achei que ia acabar empatado'], ['M', 'Eu também, já tinha desistido kkk'],
+    ['B', 'Semana que vem tem clássico'], ['B', 'Bora assistir junto?'], ['M', 'Bora! Na sua casa ou na minha?'],
+    ['B', 'Pode ser aqui, eu faço a pipoca 🍿'], ['B', 'Chama o José também'], ['M', 'Fechado, eu falo com ele'],
+    ['B', 'Você terminou aquela série?'], ['B', 'A de suspense que te indiquei'], ['M', 'Faltam dois episódios ainda'],
+    ['B', 'Não vou dar spoiler então 🤐'], ['B', 'Mas o final é muito bom'], ['M', 'Agora fiquei curioso'],
+    ['B', 'Como tá o curso de programação?'], ['B', 'Ainda estudando React?'], ['M', 'Tô sim, fazendo um app de mensagens'],
+    ['B', 'Que massa! Depois me mostra'], ['B', 'Quero ver funcionando'], ['M', 'Mostro sim, já tá quase pronto'],
+    ['B', 'Almoço amanhã no centro?'], ['B', 'Abriu um restaurante novo lá'], ['M', 'Amanhã não dá, tenho prova'],
+    ['B', 'Boa sorte na prova!'], ['B', 'Depois me conta como foi'], ['M', 'Valeu! Conto sim'],
+    ['B', 'E a prova, como foi?'], ['B', 'Foi tranquila?'], ['M', 'Foi bem, acho que passei'],
+    ['B', 'Boa!! 🎉'], ['B', 'Isso merece um açaí'], ['M', 'Concordo kkk'],
+    ['B', 'Você tem o contato novo do Pedro?'], ['B', 'Ele mudou de número'], ['M', 'Tenho, vou te passar'],
+    ['B', 'Valeu!'], ['B', 'Comprei um jogo novo'], ['B', 'Dá pra jogar online, bora?'],
+    ['M', 'Qual jogo?'], ['B', 'Aquele de futebol que saiu mês passado'], ['B', 'Tá barato na promoção'],
+    ['M', 'Vou ver se compro hoje'], ['B', 'Me chama quando entrar'], ['M', 'Beleza'],
+    ['B', 'Esse fim de semana tá livre?'], ['M', 'Sábado à tarde tô livre'], ['B', 'Boa, vou ver com o pessoal'],
+    ['B', 'Faz tempo que a gente não joga'], ['M', 'Verdade, tô precisando'], ['B', 'Vou ver se o campo tá livre'],
+    ['B', 'Te falo mais tarde'], ['M', 'Fechado'], ['B', 'Choveu muito aí hoje?'],
+    ['M', 'Bastante, mas já parou'], ['B', 'Aqui também parou'], ['B', 'Amanhã é sol o dia todo ☀️'],
+  ]
+  const brunoOld = BRUNO_HISTORY.map(([who, body], index) =>
+    text(P.bruno!, body, ago(5 * 24 * 60 - (index + 1) * 90), who === 'B' ? P.bruno : ''),
+  )
   older.set(P.bruno!, brunoOld.slice(0, 40))
   for (const message of brunoOld.slice(40)) add(message)
   add(text(P.bruno!, 'Bora jogar bola sábado?', ago(90), P.bruno))
