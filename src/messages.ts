@@ -1,3 +1,4 @@
+import { dayKey, dayLabel } from './format'
 import type { ChatMessage, CommandFile } from './types'
 
 /**
@@ -120,4 +121,30 @@ export function replaceLocalMessage(prev: MessagesByContact, local: ChatMessage,
   if (!real) return without
   const known = without[real.contactId]?.some((item) => item.id === real.id)
   return upsertMessage(without, known ? real : { ...real, key: local.id })
+}
+
+export type ThreadItem =
+  | { type: 'day'; key: string; label: string }
+  | { type: 'message'; message: ChatMessage; groupStart: boolean }
+
+/** Who a bubble belongs to, for grouping: me, or the person who wrote it (in a group, each member). */
+function senderOf(message: ChatMessage) {
+  return message.fromMe ? 'me' : message.authorId || 'them'
+}
+
+/**
+ * The thread as it's drawn: a date pill at the start of each day, and messages marked when they
+ * start a group (the same sender, in a row, on the same day). A group's first bubble gets more
+ * space above it and, in group chats, the sender's name.
+ */
+export function layoutThread(messages: ChatMessage[], now = Date.now()): ThreadItem[] {
+  const items: ThreadItem[] = []
+  let previous: ChatMessage | undefined
+  for (const message of messages) {
+    const newDay = !previous || dayKey(previous.at) !== dayKey(message.at)
+    if (newDay) items.push({ type: 'day', key: `day-${dayKey(message.at)}`, label: dayLabel(message.at, now) })
+    items.push({ type: 'message', message, groupStart: newDay || senderOf(previous!) !== senderOf(message) })
+    previous = message
+  }
+  return items
 }

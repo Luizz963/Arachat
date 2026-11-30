@@ -34,3 +34,26 @@ export function colorFor(id: string) {
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   return AVATAR_COLORS[hash % AVATAR_COLORS.length]!
 }
+
+const WEEKDAYS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado']
+
+function startOfDay(at: number) {
+  const day = new Date(at)
+  day.setHours(0, 0, 0, 0)
+  return day.getTime()
+}
+
+/** The same value for every moment of one calendar day (local time). */
+export function dayKey(at: number) {
+  return startOfDay(at)
+}
+
+/** The date pill above a day's messages: "Hoje", "Ontem", the weekday for this week, else the date. */
+export function dayLabel(at: number, now = Date.now()) {
+  // Rounded, so a daylight-saving day (23 or 25 hours) still counts as one day.
+  const days = Math.round((startOfDay(now) - startOfDay(at)) / 86_400_000)
+  if (days === 0) return 'Hoje'
+  if (days === 1) return 'Ontem'
+  if (days > 1 && days < 7) return WEEKDAYS[new Date(at).getDay()]!
+  return new Date(at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}

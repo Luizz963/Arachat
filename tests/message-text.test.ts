@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { colorFor, formatDuration, initialsOf } from '../src/format.ts'
+import { colorFor, dayLabel, formatDuration, initialsOf } from '../src/format.ts'
 import { captionOf, fileFromMedia, previewOf, splitLinks } from '../src/messageText.ts'
 
 test('links are found, with or without http, and end punctuation stays outside', () => {
@@ -49,4 +49,16 @@ test('durations, initials and avatar colors', () => {
   assert.equal(initialsOf('   '), '?')
   assert.equal(colorFor('u_ana'), colorFor('u_ana'), 'same id, same color')
   assert.match(colorFor('g_1'), /^#[0-9a-f]{6}$/)
+})
+
+test('date pills: Hoje, Ontem, the weekday this week, else the date', () => {
+  const now = new Date(2026, 10, 30, 10, 0).getTime() // Monday 30/11/2026
+  const at = (day: number, month = 10, year = 2026) => new Date(year, month, day, 23, 30).getTime()
+  assert.equal(dayLabel(at(30), now), 'Hoje')
+  assert.equal(dayLabel(new Date(2026, 10, 30, 0, 5).getTime(), now), 'Hoje')
+  assert.equal(dayLabel(at(29), now), 'Ontem')
+  assert.equal(dayLabel(at(28), now), 'Sábado')
+  assert.equal(dayLabel(at(24), now), 'Terça-feira')
+  assert.equal(dayLabel(at(23), now), '23/11/2026', 'a week ago or more shows the date')
+  assert.equal(dayLabel(at(31, 11, 2025), now), '31/12/2025')
 })

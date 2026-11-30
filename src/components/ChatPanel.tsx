@@ -15,7 +15,7 @@ import { startOfToday } from '../assist'
 import { LOCAL_NOTES } from '../commands'
 import { chatExportHtml, downloadBlob } from '../exportChat'
 import { fileFromMedia } from '../messageText'
-import { isLocalMessage } from '../messages'
+import { isLocalMessage, layoutThread } from '../messages'
 import { loadDrafts, saveDrafts, savedPin } from '../local'
 import { HangingSpider, WebLoader, shake } from '../Spider'
 import { useStore } from '../store'
@@ -591,6 +591,20 @@ export function ChatPanel() {
     )
   }
 
+  /** Who wrote an incoming message, as a picture: the contact in a chat, each member in a group. */
+  function senderAvatar(message: ChatMessage) {
+    if (message.fromMe || !active) return undefined
+    if (!active.isGroup) return { initials: active.initials, color: active.color, photo: photos[active.id] }
+    const id = message.authorId
+    if (!id) return undefined
+    const known = contacts.find((contact) => contact.id === id)
+    return {
+      initials: known?.initials ?? initialsOf(message.authorName || known?.name || '?'),
+      color: known?.color ?? colorFor(id),
+      photo: photos[id],
+    }
+  }
+
   function openMessageMenu(message: ChatMessage, x: number, y: number) {
     // Still sending: the server doesn't know this message yet, so there's nothing to reply, react or delete.
     if (isLocalMessage(message)) return
@@ -921,23 +935,34 @@ export function ChatPanel() {
                   {pinError ? <em>{pinError}</em> : null}
                   <button type="submit">Abrir</button>
                 </form>
-              ) : visibleThread.map((message) => (
-                <MessageBubble
-                  key={message.key ?? message.id}
-                  message={message}
-                  isGroup={Boolean(active.isGroup)}
-                  openedAt={openedAt}
-                  picked={pickedIds.includes(message.id)}
-                  hit={matches[matchAt] === message.id}
-                  onClick={() => togglePicked(message)}
-                  onMenu={(x, y) => openMessageMenu(message, x, y)}
-                  onOpenAuthor={openPerson}
-                  onVote={(optionIds) => votePoll(active.id, message.id, optionIds)}
-                  onFetchMedia={() => void fetchMedia(active.id, message.id)}
-                />
-              ))}
+              ) : layoutThread(visibleThread).map((item) =>
+                item.type === 'day' ? (
+                  <div key={item.key} className="day-pill" role="separator">
+                    {item.label}
+                  </div>
+                ) : (
+                  <MessageBubble
+                    key={item.message.key ?? item.message.id}
+                    message={item.message}
+                    groupStart={item.groupStart}
+                    avatar={senderAvatar(item.message)}
+                    isGroup={Boolean(active.isGroup)}
+                    openedAt={openedAt}
+                    picked={pickedIds.includes(item.message.id)}
+                    hit={matches[matchAt] === item.message.id}
+                    onClick={() => togglePicked(item.message)}
+                    onMenu={(x, y) => openMessageMenu(item.message, x, y)}
+                    onOpenAuthor={openPerson}
+                    onVote={(optionIds) => votePoll(active.id, item.message.id, optionIds)}
+                    onFetchMedia={() => void fetchMedia(active.id, item.message.id)}
+                  />
+                ),
+              )}
               {active.typing && !(lockedIds.includes(active.id) && !unlocked.includes(active.id)) ? (
-                <div className="bubble-row is-in is-new" aria-label={active.typing}>
+                <div className="bubble-row is-in is-first is-new" aria-label={active.typing}>
+                  <span className="bubble-avatar" aria-hidden="true">
+                    {active.isGroup ? null : <Avatar contact={{ ...active, photo: photos[active.id] }} size={30} />}
+                  </span>
                   <div className="bubble in typing-bubble">
                     <i />
                     <i />

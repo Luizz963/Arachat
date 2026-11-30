@@ -1,7 +1,8 @@
 import { formatClock } from '../format'
 import { captionOf } from '../messageText'
 import { Pop } from '../Spider'
-import type { ChatMessage, Participant } from '../types'
+import type { ChatMessage, Contact, Participant } from '../types'
+import { Avatar } from './Avatar'
 import { MessageText } from './MessageText'
 import { PollBubble } from './PollBubble'
 import { Ticks } from './Ticks'
@@ -19,6 +20,8 @@ const FETCH_LABELS: Record<string, string> = {
 export function MessageBubble({
   message,
   isGroup,
+  groupStart,
+  avatar,
   openedAt,
   picked,
   hit,
@@ -30,6 +33,10 @@ export function MessageBubble({
 }: {
   message: ChatMessage
   isGroup: boolean
+  /** The first bubble of a run from the same sender: more space above, and the name in groups. */
+  groupStart: boolean
+  /** The sender's photo or initials, shown beside the first bubble of their run (incoming only). */
+  avatar?: Pick<Contact, 'initials' | 'color'> & { photo?: string }
   /** When the chat was opened: messages newer than this slide in. */
   openedAt: number
   picked: boolean
@@ -49,7 +56,16 @@ export function MessageBubble({
   const hasCaption = Boolean(caption) && message.kind !== 'document'
   const fresh = message.at >= openedAt
   const missingMedia = !message.media && Boolean(message.kind && FETCH_LABELS[message.kind])
-  const rowClass = ['bubble-row', message.fromMe ? 'is-out' : 'is-in', fresh && 'is-new', picked && 'is-picked', hit && 'is-hit']
+  const rowClass = ['bubble-row', message.fromMe ? 'is-out' : 'is-in', groupStart && 'is-first', fresh && 'is-new', picked && 'is-picked', hit && 'is-hit']
+  const showCaption = Boolean(caption) && message.kind !== 'document' && !message.poll
+  // With text, the time sits at the end of the last line (it floats there, or drops below
+  // when the line is full). Photos, audio and polls keep it on its own line.
+  const meta = (
+    <span className={`bubble-meta ${showCaption ? 'is-inline' : ''}`}>
+      {formatClock(message.at)}
+      {message.fromMe ? <Ticks status={message.status} draw={fresh} /> : null}
+    </span>
+  )
   const bubbleClass = [
     'bubble',
     message.fromMe ? 'out' : 'in',
@@ -70,9 +86,15 @@ export function MessageBubble({
         onMenu(event.clientX, event.clientY)
       }}
     >
+      {message.fromMe ? null : (
+        // Always there for incoming messages, so a run's bubbles line up; the picture only on the first.
+        <span className="bubble-avatar" aria-hidden="true">
+          {groupStart && avatar ? <Avatar contact={avatar} size={30} /> : null}
+        </span>
+      )}
       <div className={bubbleClass.filter(Boolean).join(' ')}>
         {message.viaBlast ? <em className="blast-tag">via disparo</em> : null}
-        {isGroup && message.authorName && !message.fromMe ? (
+        {isGroup && groupStart && message.authorName && !message.fromMe ? (
           <button
             type="button"
             className="bubble-author"
@@ -94,9 +116,10 @@ export function MessageBubble({
           </a>
         ) : null}
         {message.poll ? <PollBubble poll={message.poll} onVote={onVote} /> : null}
-        {caption && message.kind !== 'document' && !message.poll ? (
+        {showCaption ? (
           <p>
             <MessageText text={caption} />
+            {meta}
           </p>
         ) : null}
         {missingMedia ? (
@@ -113,10 +136,7 @@ export function MessageBubble({
             ))}
           </div>
         ) : null}
-        <span className="bubble-meta">
-          {formatClock(message.at)}
-          {message.fromMe ? <Ticks status={message.status} draw={fresh} /> : null}
-        </span>
+        {showCaption ? null : meta}
       </div>
     </div>
   )

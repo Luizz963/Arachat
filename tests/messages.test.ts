@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   isLocalMessage,
+  layoutThread,
   mediaFields,
   pendingMessage,
   removeMessage,
@@ -116,4 +117,34 @@ test('a file I send looks like the server copy: same kind and text', () => {
   assert.equal(photo.media, 'data:image/jpeg;base64,QUJD', 'a data: URL is kept as it is')
   assert.equal(mediaFields(file, 'gif', '').kind, 'video')
   assert.equal(mediaFields(file, 'gif', '').gif, true)
+})
+
+test('thread layout: a date pill per day, and groups by sender', () => {
+  const at = (day: number, hour: number, minute = 0) => new Date(2026, 10, day, hour, minute).getTime()
+  const now = at(30, 12)
+  const msg = (id: string, time: number, fields: Partial<ChatMessage> = {}) => serverMessage({ id, at: time, fromMe: false, ...fields })
+  const items = layoutThread(
+    [
+      msg('a', at(29, 20)),
+      msg('b', at(29, 20, 1)),
+      msg('c', at(29, 21), { fromMe: true }),
+      msg('d', at(30, 0, 45)), // a new day always starts a new group
+      msg('e', at(30, 0, 50)),
+      msg('f', at(30, 9), { authorId: 'u_jose' }),
+      msg('g', at(30, 9, 1), { authorId: 'u_ana' }),
+    ],
+    now,
+  )
+  const shape = items.map((item) => (item.type === 'day' ? `[${item.label}]` : `${item.message.id}${item.groupStart ? '*' : ''}`))
+  assert.deepEqual(shape, ['[Ontem]', 'a*', 'b', 'c*', '[Hoje]', 'd*', 'e', 'f*', 'g*'])
+})
+
+test('thread layout: the same sender after midnight still starts a new group', () => {
+  const day1 = new Date(2026, 10, 29, 23, 59).getTime()
+  const day2 = new Date(2026, 10, 30, 0, 1).getTime()
+  const items = layoutThread([serverMessage({ id: 'x', at: day1 }), serverMessage({ id: 'y', at: day2 })], day2)
+  assert.deepEqual(
+    items.map((item) => (item.type === 'day' ? item.label : `${item.message.id}:${item.groupStart}`)),
+    ['Ontem', 'x:true', 'Hoje', 'y:true'],
+  )
 })

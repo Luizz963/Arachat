@@ -517,25 +517,60 @@ button {
   font-size: 13px;
 }
 
+/* "Noite": navy fading into black, with very faint doodles on top. The gradient stays put while
+   the messages scroll. */
 .chat-canvas,
 .chat-empty {
   background-color: #0a0b0e;
-  background-image: url('/chat-bg.svg');
-  background-repeat: repeat;
-  background-size: 520px 520px;
+  background-image: url('/chat-bg.svg'), linear-gradient(160deg, #0d1d38 0%, #0a0b0e 70%);
+  background-repeat: repeat, no-repeat;
+  background-size: 96px 96px, 100% 100%;
 }
 
 .chat-canvas {
   flex: 1;
   overflow: auto;
-  padding: 10px 0 14px;
+  /* Space on both sides, so bubbles don't touch the edges. */
+  padding: 8px clamp(12px, 6%, 72px) 16px;
 }
 
+/* Bubbles from the same sender sit close together; a new sender starts a little lower. */
 .bubble-row {
   display: flex;
   width: 100%;
-  margin: 2px 0;
-  padding: 0 14px;
+  margin-top: 3px;
+}
+
+.bubble-row.is-first {
+  margin-top: 10px;
+}
+
+/* The sender's picture beside incoming messages, like in WhatsApp groups. */
+.bubble-avatar {
+  flex: none;
+  width: 30px;
+  margin-right: 8px;
+}
+
+.bubble-avatar .avatar {
+  font-weight: 600;
+}
+
+/* Date pill at the start of each day. It sticks to the top while that day scrolls by; it's solid,
+   so the pill of the day before (stuck in the same spot) doesn't show through. */
+.day-pill {
+  position: sticky;
+  top: 6px;
+  z-index: 1;
+  width: fit-content;
+  margin: 14px auto 4px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: #1a1f2a;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  color: #c9d3e3;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .bubble-row.is-out {
@@ -543,20 +578,29 @@ button {
 }
 
 .bubble {
-  max-width: min(82%, 380px);
-  border-radius: 8px;
-  padding: 6px 8px 4px 9px;
+  max-width: min(65%, 560px);
+  border-radius: 16px;
+  padding: 6px 9px 6px 10px;
   box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.18);
 }
 
+/* Corners on the sender's side stay small, so a run of bubbles reads as one group. */
 .bubble.in {
   background: var(--incoming);
-  border-top-left-radius: 0;
+  border-bottom-left-radius: 5px;
 }
 
 .bubble.out {
   background: var(--outgoing);
-  border-top-right-radius: 0;
+  border-bottom-right-radius: 5px;
+}
+
+.bubble-row:not(.is-first) .bubble.in {
+  border-top-left-radius: 5px;
+}
+
+.bubble-row:not(.is-first) .bubble.out {
+  border-top-right-radius: 5px;
 }
 
 .bubble p {
@@ -564,6 +608,20 @@ button {
   white-space: pre-wrap;
   line-height: 1.4;
   font-size: 14.4px;
+  /* Holds the floating time inside the bubble. */
+  display: flow-root;
+}
+
+/* The time at the end of the text: on the last line when there's room, else just below it. */
+.bubble-meta.is-inline {
+  float: right;
+  display: inline-flex;
+  margin: 7px 0 -5px 10px;
+  white-space: nowrap;
+}
+
+.bubble.out .bubble-meta {
+  color: #9fbfe6;
 }
 
 .bubble a {
