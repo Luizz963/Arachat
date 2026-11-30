@@ -25,6 +25,9 @@
 
 * {
   box-sizing: border-box;
+  /* Thin, dark scrollbars that match the app (the browser's default ones are light). */
+  scrollbar-width: thin;
+  scrollbar-color: var(--bg-active) transparent;
 }
 
 html,
@@ -53,18 +56,18 @@ button {
 .app {
   position: relative;
   height: 100%;
-  width: min(100%, 1180px);
-  margin: 0 auto;
+  width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  /* Fills the whole window, like a desktop messenger. The Assistente grows a little on big screens. */
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 22vw, 380px);
   background: #0a0b0e;
-  box-shadow: 0 0 0 1px #1f232b;
   overflow: hidden;
 }
 
 .chat {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  /* The chat list grows with the screen (300 to 440 px); the conversation gets the rest. */
+  grid-template-columns: clamp(300px, 28vw, 440px) minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -112,9 +115,18 @@ button {
 }
 
 .conn-meta {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+/* A long name is cut with "…" instead of running under the buttons next to it. */
+.conn-meta strong,
+.conn-status {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .conn-meta strong {
@@ -122,7 +134,7 @@ button {
 }
 
 .conn-status {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
   color: var(--text-muted);
@@ -130,6 +142,7 @@ button {
 }
 
 .conn-status i {
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -1004,12 +1017,15 @@ button {
 
 .cmd-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 8px;
 }
 
 .send-blast {
+  /* Never squeezed or cut: with no room it moves to its own line, still on the right. */
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1070,7 +1086,6 @@ button {
 
 @media (max-width: 1200px) {
   .app {
-    width: 100%;
     grid-template-columns: minmax(0, 1fr) 300px;
   }
 

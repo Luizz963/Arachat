@@ -1,41 +1,63 @@
 # Arachat
 
 [![Tests](https://github.com/Luizz963/Arachat/actions/workflows/test.yml/badge.svg)](https://github.com/Luizz963/Arachat/actions/workflows/test.yml)
+[![Demo](https://github.com/Luizz963/Arachat/actions/workflows/demo.yml/badge.svg)](https://github.com/Luizz963/Arachat/actions/workflows/demo.yml)
 
-A messaging app with a built-in assistant: type what you want in plain Portuguese, like *"manda oi pra Ana"* or *"arquiva a conversa"*, and the app does it, always asking before anything is sent or deleted.
+A real-time messaging app with a built-in assistant: type what you want in plain Portuguese, like *"manda oi pra Ana"* or *"arquiva a conversa"*, and the app does it, always asking before anything is sent or deleted.
 
-> [!NOTE]
-> Arachat is in early development. Right now it runs on your own computer with **invented test chats**: people, groups and messages that don't exist. Accounts, a database and chatting between real people come next.
+### ▶ [Try the live demo](https://luizz963.github.io/Arachat/)
 
-## Try it in 1 minute
+Sign in with any phone number (the code appears on screen, nothing is sent), then type `manda oi pra Ana` in the **Assistente** panel. The chats are invented and everything runs in your browser.
 
-```bash
-git clone https://github.com/Luizz963/Arachat.git
-cd Arachat
-npm install
-npm run dev
-```
+![The assistant sends "oi" to Ana after a confirmation, and Ana replies](docs/assistant.gif)
 
-Open **http://localhost:5173** and type `manda oi pra Ana` in the Assistente panel. On Windows, you can also just double-click `start.bat`.
+---
+
+## Highlights
+
+- **Assistant that understands Portuguese, without AI:** a local parser handles formal and informal verb forms, names with or without accents, and group names. An AI model (Gemini, Ollama or any OpenAI-compatible API) is optional, only for requests the parser doesn't understand.
+- **Safe by design:** every action that sends, deletes, forwards or blocks opens a confirmation that names who is affected. Actions that can't be undone get a red button.
+- **Real-time:** Socket.IO pushes new messages, ticks (✓ sent, ✓✓ delivered, blue read) and "digitando..." as they happen.
+- **Optimistic sending:** a message shows up at once with a 🕓, then turns into ✓ when the server confirms. If sending fails, the text goes back into the message box, and a failed message is never sent twice after reconnecting.
+- **The demo runs the server in the browser:** the same chat handlers used by the Node server run inside the page, behind an object that behaves like a Socket.IO connection. That's why the demo is free to host on GitHub Pages and never "sleeps".
+- **Tested:** 74 automated tests, plus a type check and a build on every push with GitHub Actions. The demo is deployed automatically from `main`.
+
+## Screenshots
+
+**Sign-in:** welcome, phone number, 6-digit code, profile.
+
+![The four sign-in screens](docs/sign-in.png)
+
+**The app:** chat list, conversation and the Assistente panel.
+
+![The Arachat app with a conversation open](docs/app.png)
+
+---
 
 ## Built with
 
 - **Front end:** React 19, TypeScript, Vite
-- **Back end:** Node.js, Socket.IO (real-time updates)
+- **Back end:** Node.js, Socket.IO
 - **AI (optional):** Gemini, Ollama or any OpenAI-compatible API
-- **Quality:** Node's built-in test runner, TypeScript type checks, GitHub Actions on every push
+- **Quality:** Node's built-in test runner, TypeScript strict mode, GitHub Actions
+- **Hosting:** GitHub Pages (the demo)
 
 ---
 
 ## Features
 
+**Sign-in**
+- Phone number (Brasil, Portugal, Estados Unidos) formatted while you type, a 6-digit code, then a profile with name, photo and *recado*
+- "Continuar conectado neste aparelho" keeps you signed in after closing the browser
+- There's no SMS service yet: the code is shown on screen, and the local server also prints it
+
 **Chats**
 - Chat list with filters (Não lidas, Hoje, Favoritos, Grupos, Arquivadas), custom lists and search
-- Read and send text, emojis, replies, reactions, edits and deletes (for you or for everyone)
+- Text, emojis, replies, reactions, edits and deletes (for you or for everyone)
 - Photos, videos, audio, documents, stickers and GIFs, with drag and drop and paste
 - Polls: create, vote, change your vote, see who voted
 - Forward, star and pin messages; message info (read / delivered)
-- Load older messages, search inside a chat or across all chats
+- Search inside a chat or across all chats; load older messages
 - Mute, archive, pin chats, disappearing messages, block, clear, report
 - Status: view and post
 - Export a conversation to an HTML file
@@ -45,64 +67,43 @@ Open **http://localhost:5173** and type `manda oi pra Ana` in the Assistente pan
 - Rename, change the description and photo, get the invite link, leave
 
 **Assistant**
-- Understands commands in Portuguese locally (no internet needed), including formal and informal verb forms and names with or without accents
+- Commands in Portuguese, understood locally (no internet needed)
 - Bulk send (*disparo*) to several people, with `{nome}` and `{nome_completo}` placeholders
-- Optional AI model (Gemini, any OpenAI-compatible endpoint, or local Ollama) for requests the local parser doesn't understand
-- A confirmation dialog before anything that sends, deletes, forwards or blocks, always naming who is affected
+- Optional AI model for free-form requests
 
 **Privacy**
 - Lock a single chat or the whole app with a 4-digit PIN (stored only in this browser)
-- The server only listens on `127.0.0.1`, so other devices on your network can't reach it
+- The local server only listens on `127.0.0.1`, so other devices on your network can't reach it
 - Only the Arachat page can connect to the server, so other websites open in your browser can't read or send your messages
 
 > Calls are not real yet: starting a call only creates a test link.
 
 ---
 
-## The test chats
+## Run it on your computer
 
-Until accounts and the database exist, the server starts with invented data. You get 8 people and 5 groups with history, unread messages, a poll, a photo and a document. It also simulates:
-- Delivery ticks and "digitando..."
-- Automatic replies
-- Groups where you're not admin
-- A random new message every 2 minutes
-
-Restarting the server resets everything.
-
----
-
-## Requirements
-
-- **Node.js 22.15 or newer** (tested on Node 24)
-
----
-
-## Getting started
-
-**On Windows, the easy way:** double-click **`start.bat`**. It installs everything the first time, starts the app and opens the browser. Close the window to stop.
-
-**Or from a terminal:**
+Requires **Node.js 22.15 or newer** (tested on Node 24).
 
 ```bash
+git clone https://github.com/Luizz963/Arachat.git
+cd Arachat
 npm install
 npm run dev
 ```
 
-Open **http://localhost:5173**. The server uses port 3001, so only one copy can run at a time. Stop it with **Ctrl+C**.
+Open **http://localhost:5173**. On Windows, you can also double-click **`start.bat`**: it installs everything the first time, starts the app and opens the browser.
+
+The server uses port 3001, so only one copy can run at a time. Stop it with **Ctrl+C**.
+
+**The test chats:** until real accounts and a database exist, the server starts with invented data: 8 people and 5 groups with history, unread messages, a poll, a photo and a document. It simulates delivery ticks, "digitando...", automatic replies, groups where you're not admin, and a new message every 2 minutes. Restarting the server resets everything.
 
 ---
 
 ## Configuration
 
-The AI assistant is optional. Without it, the local command parser still handles all the commands in the help list.
+The AI is optional. Without it, the local parser still handles every command in the help list.
 
-**The easy way:** click the **IA** button at the top of the Assistente panel. Pick one:
-- **Sem IA:** no AI.
-- **Gemini:** paste a key from [Google AI Studio](https://aistudio.google.com/apikey).
-- **Ollama:** a local model, no key needed.
-- **Outro serviço:** any OpenAI-compatible API.
-
-Click **Testar** to check it works, then **Salvar**. The key is saved in `.env` on your computer and is never shown again in the app, only its last 4 characters.
+**The easy way:** click the **IA** button at the top of the Assistente panel and pick **Sem IA**, **Gemini** (paste a key from [Google AI Studio](https://aistudio.google.com/apikey)), **Ollama** (a local model, no key) or **Outro serviço** (any OpenAI-compatible API). Click **Testar**, then **Salvar**. The key is saved in `.env` on your computer and the app only ever shows its last 4 characters.
 
 **Or by hand:** copy `.env.example` to `.env` and fill it in:
 
@@ -119,7 +120,7 @@ With no key and no `CHAT_BASE_URL`, the app looks for a local **Ollama** on `htt
 
 > If you change `PORT`, also change the address in [src/api.ts](src/api.ts), which is fixed to `3001`.
 
-**What the AI receives:** when a request goes to the model, it gets your request, the names in your contact list (up to 80), and the last 6 messages of the open chat. Commands the local parser understands never leave your computer.
+**What the AI receives:** your request, the names in your contact list (up to 80) and the last 6 messages of the open chat. Commands the local parser understands never leave your computer. The online demo has no AI.
 
 ---
 
@@ -131,8 +132,10 @@ With no key and no `CHAT_BASE_URL`, the app looks for a local **Ollama** on `htt
 | `npm run dev:server` | Server only |
 | `npm run dev:server:watch` | Server only, restarts on code changes |
 | `npm run dev:web` | Web app only (Vite, port 5173) |
+| `npm run dev:demo` | The online demo on your computer (no server needed) |
 | `npm test` | Run the automated tests |
 | `npm run build` | Type-check and build the web app into `dist/` |
+| `npm run build:demo` | Build the online demo into `dist/` |
 
 ---
 
@@ -142,16 +145,19 @@ With no key and no `CHAT_BASE_URL`, the app looks for a local **Ollama** on `htt
 npm test
 ```
 
-The automated tests use Node's built-in test runner. They cover:
-- The Portuguese command parser
+The tests use Node's built-in test runner. They cover:
+- The Portuguese command parser and its verb forms
 - Group name matching
 - The chat server with the test data
+- Sign-in: phone number rules and formatting, codes that expire, the limit of wrong tries
+- Message handling in the app: the 🕓 → ✓ swap, ticks that never go backwards, no duplicate bubbles
+- The in-browser demo server, driven the same way the app drives it
 - The AI endpoint call and the AI settings (the key never goes back to the browser)
 - The security check that blocks other websites from connecting
 
-They also run on GitHub on every push, together with the type check and build (see [.github/workflows/test.yml](.github/workflows/test.yml)). The badge at the top shows the result.
+On GitHub, every push runs the tests, the type check and the build ([test.yml](.github/workflows/test.yml)), then builds and publishes the demo ([demo.yml](.github/workflows/demo.yml)).
 
-The parts a person has to check, like the confirmation dialog, file pickers, sound, notifications and layout, are in the manual checklist: [tests/MANUAL-TEST-SCRIPT.md](tests/MANUAL-TEST-SCRIPT.md).
+The parts a person has to check, like file pickers, sound, notifications and layout, are in the manual checklist: [tests/MANUAL-TEST-SCRIPT.md](tests/MANUAL-TEST-SCRIPT.md).
 
 ---
 
@@ -159,27 +165,40 @@ The parts a person has to check, like the confirmation dialog, file pickers, sou
 
 ```
 server/
-  index.ts               Socket.IO server
-  chats.ts               Chats, groups and messages (in memory, with test data for now)
-  agent.ts               Optional AI model call
-  ai-settings.ts         AI settings screen backend (reads and writes .env)
-  origin.ts              Only the Arachat page may connect
+  index.ts             Socket.IO server, AI settings
+  handlers.ts          What each socket event does (shared with the demo)
+  chats.ts             Chats, groups and messages (in memory, with test data for now)
+  auth.ts              Sign-in codes
+  phone.ts             Phone number rules and formatting (shared with the app)
+  emitter.ts           Small event emitter that also runs in the browser
+  agent.ts             Optional AI model call
+  ai-settings.ts       AI settings (reads and writes .env)
+  origin.ts            Only the Arachat page may connect
 src/
-  App.tsx                Layout, app lock, confirmation dialog
-  store.tsx              App state and server calls
-  commands.ts            Local Portuguese command parser
+  App.tsx              Sign-in or app, app lock, confirmation dialog
+  store.tsx            App state and server calls
+  api.ts               The connection (Socket.IO, or the in-page server in the demo)
+  demo/socket.ts       The in-page server for the online demo
+  commands.ts          Local Portuguese command parser
+  messages.ts          Message list updates (pending 🕓, ticks)
+  session.ts           Who signed in on this browser
   components/
-    ChatPanel.tsx        Chat list, conversation, menus
-    CommandChat.tsx      Assistant panel and bulk send
-    AiSettings.tsx       AI settings screen
-tests/                   Automated tests + manual test script
+    Login.tsx          Sign-in screens
+    ChatPanel.tsx      Chat list and conversation
+    CommandChat.tsx    Assistant panel and bulk send
+    ...                Message bubble, menus, info panel, status, settings
+tests/                 Automated tests + manual test script
+docs/                  Images for this README
 ```
 
 ---
 
-## Local files and privacy
+## Roadmap
 
-`.env` holds your API key and is excluded by `.gitignore`. **Never commit it.**
+- Accounts on the server, with real SMS codes
+- A database, so messages survive a restart
+- Real chat between two people
+- Then: hosting, a phone app, notifications and end-to-end encryption
 
 ---
 
@@ -190,3 +209,5 @@ tests/                   Automated tests + manual test script
 | `EADDRINUSE` / port 3001 in use | Another server is running. Stop it with **Ctrl+C**, or close the old terminal. |
 | `--use-system-ca` is not a valid option | Update Node.js to 22.15 or newer. |
 | "Sem modelo configurado" | The AI isn't set up. Click the **IA** button in the Assistente panel (see [Configuration](#configuration)), or ignore it: local commands still work. |
+
+`.env` holds your API key and is excluded by `.gitignore`. **Never commit it.**
