@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CommandChat } from './components/CommandChat'
 import { ChatPanel } from './components/ChatPanel'
 import { PetSpider, shake, stillMotion, type SpiderHandle } from './Spider'
+import { DEMO } from './api'
 import { StoreProvider, useStore } from './store'
 
 function AppLock() {
@@ -104,15 +105,38 @@ function ConfirmBar() {
   )
 }
 
+/** Online demo only: tells visitors the chats are invented and points to the code. */
+function DemoBanner() {
+  return (
+    <p className="demo-banner">
+      <strong>Demonstração</strong>
+      <span>Conversas inventadas: tudo roda no seu navegador e nada é enviado. Experimente “manda oi pra Ana” no Assistente.</span>
+      <a href="https://github.com/Luizz963/Arachat" target="_blank" rel="noreferrer noopener">
+        Ver o código no GitHub
+      </a>
+    </p>
+  )
+}
+
 export function App() {
+  const app = (
+    <div className="app">
+      <ChatPanel />
+      <CommandChat />
+      <ConfirmBar />
+      <AppLock />
+    </div>
+  )
   return (
     <StoreProvider>
-      <div className="app">
-        <ChatPanel />
-        <CommandChat />
-        <ConfirmBar />
-        <AppLock />
-      </div>
+      {DEMO ? (
+        <div className="demo-shell">
+          <DemoBanner />
+          {app}
+        </div>
+      ) : (
+        app
+      )}
     </StoreProvider>
   )
 }

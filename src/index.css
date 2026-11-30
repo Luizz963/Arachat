@@ -2395,3 +2395,39 @@ span.typing-bubble {
     transition: none !important;
   }
 }
+
+/* Online demo: a thin bar above the app. */
+.demo-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.demo-shell > .app {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.demo-banner {
+  margin: 0;
+  padding: 7px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  background: #0f2a4d;
+  color: #eef1f6;
+  font-size: 13px;
+  text-align: center;
+}
+
+.demo-banner strong {
+  color: #7db8ff;
+}
+
+.demo-banner a {
+  color: #7db8ff;
+  font-weight: 600;
+}

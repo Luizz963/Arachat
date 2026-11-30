@@ -1,9 +1,15 @@
-import { io } from 'socket.io-client'
+import { io, type Socket } from 'socket.io-client'
 
-export const socket = io('http://127.0.0.1:3001', {
-  transports: ['websocket', 'polling'],
-  autoConnect: true,
-})
+/** The online demo (`--mode demo`): invented chats running inside the page, no server needed. */
+export const DEMO = import.meta.env.MODE === 'demo'
+
+// The demo code is only loaded (and only bundled) in demo mode.
+export const socket: Socket = DEMO
+  ? (await import('./demo/socket')).createDemoSocket()
+  : io('http://127.0.0.1:3001', {
+      transports: ['websocket', 'polling'],
+      autoConnect: true,
+    })
 
 type Reply = { ok?: boolean; error?: string }
 

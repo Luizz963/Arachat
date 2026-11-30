@@ -10,7 +10,7 @@
 //  - blocked contacts, leaving a group, "load earlier" (Bruno has a long history)
 //  - a random person writes to you every 2 minutes (to test unread / notifications)
 
-import { EventEmitter } from 'node:events'
+import { Emitter } from './emitter.ts'
 import type {
   BlastProgress,
   ChatMessage,
@@ -24,9 +24,9 @@ import type {
   Participant,
   Poll,
 } from './types.ts'
-import { colorFor, initials, renderTemplate, sleep } from './util.ts'
+import { colorFor, initials, renderTemplate, sleep, toBase64 } from './util.ts'
 
-export const chatEvents = new EventEmitter()
+export const chatEvents = new Emitter()
 
 const MIN = 60_000
 const ME = { id: 'u_me', name: 'Modo teste', initials: 'MT' }
@@ -85,7 +85,7 @@ function emitChats() {
 }
 
 function svgData(svg: string) {
-  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+  return `data:image/svg+xml;base64,${toBase64(svg)}`
 }
 
 function avatar(name: string, color: string) {
@@ -102,7 +102,7 @@ const LANDSCAPE = svgData(
     '<path d="M0 160 L80 90 L150 150 L210 100 L320 170 L320 200 L0 200Z" fill="#2f6f4e"/></svg>',
 )
 
-const DOCUMENT = `data:text/plain;base64,${Buffer.from('Orçamento de teste\n\nItem 1 ..... R$ 100,00\nItem 2 ..... R$ 250,00\n\nArquivo gerado pelo modo teste.').toString('base64')}`
+const DOCUMENT = `data:text/plain;base64,${toBase64('Orçamento de teste\n\nItem 1 ..... R$ 100,00\nItem 2 ..... R$ 250,00\n\nArquivo gerado pelo modo teste.')}`
 
 function newId() {
   seq += 1

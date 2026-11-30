@@ -36,3 +36,10 @@ export function renderTemplate(template: string, contact: Pick<Contact, 'name'>)
     .replaceAll('{nome_completo}', contact.name)
     .replaceAll('{nome}', firstName)
 }
+
+/** UTF-8 text as base64, in Node and in the browser alike (Buffer only exists in Node). */
+export function toBase64(text: string) {
+  let binary = ''
+  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
