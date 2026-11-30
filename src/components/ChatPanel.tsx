@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { colorFor, formatClock, formatTime, initialsOf } from '../format'
+import { colorFor, initialsOf } from '../format'
 import {
   AttachIcon,
-  CloseIcon,
   DotsIcon,
   MessageIcon,
   MicIcon,
@@ -15,17 +14,22 @@ import {
 import { startOfToday } from '../assist'
 import { LOCAL_NOTES } from '../commands'
 import { chatExportHtml, downloadBlob } from '../exportChat'
-import { captionOf, fileFromMedia, previewOf } from '../messageText'
+import { fileFromMedia } from '../messageText'
 import { isLocalMessage } from '../messages'
 import { loadDrafts, saveDrafts, savedPin } from '../local'
-import { HangingSpider, Pop, WebLoader, shake } from '../Spider'
+import { HangingSpider, WebLoader, shake } from '../Spider'
 import { useStore } from '../store'
+import { replyPreview } from '../messageActions'
 import { Avatar } from './Avatar'
-import { MessageText } from './MessageText'
-import { PollBubble } from './PollBubble'
-import { Ticks } from './Ticks'
-import { VoiceNote } from './VoiceNote'
-import type { ChatMessage, ChatProfile, CommandAction, CommandFile, Contact, LibraryItem, Participant } from '../types'
+import { ChatRow } from './ChatRow'
+import { InfoPanel } from './InfoPanel'
+import { MessageBubble } from './MessageBubble'
+import { MessageMenu } from './MessageMenu'
+import { LockSetupModal, NewChatModal } from './Modals'
+import { SelectionBar } from './SelectionBar'
+import { StatusPanel } from './StatusPanel'
+import { ThreadMenu } from './ThreadMenu'
+import type { ChatMessage, ChatProfile, CommandAction, Contact, Participant } from '../types'
 
 const EMOJIS = ['😀', '😁', '😂', '🤣', '😊', '😍', '😘', '😎', '🤔', '😅', '😭', '😡', '👍', '👎', '🙏', '👏', '🔥', '❤️', '💚', '✨', '🎉', '✅', '❌', '💯', '🤝', '😴', '🙄', '🥳', '😢', '🤗', '👀', '💬', '📷', '🎵', '⭐']
 
@@ -46,11 +50,13 @@ const emptyProfile: ChatProfile = {
   starredItems: [],
 }
 
-function statusLabel(status: string) {
-  if (status === 'ready') return 'conectado'
-  if (status === 'connecting') return 'conectando...'
-  if (status === 'offline') return 'offline'
-  return 'aguardando'
+/** What the dot under my name says: the connection first, then the server's own state. */
+function connectionOf(status: string, online: boolean) {
+  if (!online) return { key: 'lost', label: 'reconectando...' }
+  if (status === 'ready') return { key: 'ready', label: 'conectado' }
+  if (status === 'connecting') return { key: 'connecting', label: 'conectando...' }
+  if (status === 'offline') return { key: 'offline', label: 'offline' }
+  return { key: 'idle', label: 'aguardando' }
 }
 
 export function ChatPanel() {
@@ -73,6 +79,7 @@ export function ChatPanel() {
     uiRequest,
     browseRequest,
     status,
+    online,
     me,
     photos,
     logout,
@@ -102,7 +109,6 @@ export function ChatPanel() {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false)
-  const [infoQuery, setInfoQuery] = useState('')
   const [profile, setProfile] = useState<ChatProfile>(emptyProfile)
   const [infoLoading, setInfoLoading] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -116,14 +122,9 @@ export function ChatPanel() {
   const [listFilter, setListFilter] = useState('all')
   const [showArchived, setShowArchived] = useState(false)
   const [newChatOpen, setNewChatOpen] = useState(false)
-  const [newPhone, setNewPhone] = useState('')
   const [statusOpen, setStatusOpen] = useState(false)
-  const [statuses, setStatuses] = useState<{ id: string; name: string; unread: number; text: string; at: number }[]>([])
-  const [statusText, setStatusText] = useState('')
-  const [statusNote, setStatusNote] = useState('')
   const [attachOpen, setAttachOpen] = useState(false)
   const [callNote, setCallNote] = useState<{ message: string; link?: string } | null>(null)
-  const [library, setLibrary] = useState<'media' | 'links' | 'docs' | 'starred' | null>(null)
   const [menuMessage, setMenuMessage] = useState<ChatMessage | null>(null)
   const [menuPos, setMenuPos] = useState({ x: 0, y: 0 })
   const [infoNote, setInfoNote] = useState('')
@@ -134,16 +135,13 @@ export function ChatPanel() {
   const [pinDraft, setPinDraft] = useState('')
   const [pinError, setPinError] = useState('')
   const [lockSetup, setLockSetup] = useState(false)
-  const [appPin, setAppPin] = useState('')
   const [dragging, setDragging] = useState(false)
   const [attachError, setAttachError] = useState('')
   const dragDepth = useRef(0)
   const [mediaGrid, setMediaGrid] = useState<'sticker' | 'gif' | null>(null)
-  const [statusFile, setStatusFile] = useState<CommandFile | null>(null)
   const [hitAt, setHitAt] = useState(0)
   const listSearchRef = useRef<HTMLInputElement>(null)
   const threadSearchRef = useRef<HTMLInputElement>(null)
-  const [groupNote, setGroupNote] = useState('')
   const drafts = useRef(loadDrafts())
   const draftRef = useRef('')
   const scroller = useRef<HTMLDivElement>(null)
@@ -155,6 +153,7 @@ export function ChatPanel() {
   const olderHeight = useRef(0)
   const noMore = useRef(false)
   const ready = status === 'ready'
+  const connection = connectionOf(status, online)
   const listed = contacts.find((contact) => contact.id === activeContactId) ?? null
   const active = listed ?? (pinned?.id === activeContactId ? pinned : null)
   const thread = active ? (messagesByContact[active.id] ?? []) : []
@@ -207,14 +206,6 @@ export function ChatPanel() {
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.lastAt - a.lastAt)
   }, [contacts, query, listFilter, lists, showArchived])
 
-  const visiblePeople = useMemo(() => {
-    const needle = infoQuery.trim().toLowerCase()
-    if (!needle) return profile.participants
-    return profile.participants.filter(
-      (person) => person.name.toLowerCase().includes(needle) || person.phone.includes(needle),
-    )
-  }, [profile.participants, infoQuery])
-
   const newestId = thread.at(-1)?.id
   useEffect(() => {
     const node = scroller.current
@@ -248,7 +239,6 @@ export function ChatPanel() {
     setReplyTo(null)
     setMentions([])
     setEmojiOpen(false)
-    setLibrary(null)
     setMenuMessage(null)
     setCallNote(null)
     setPinDraft('')
@@ -593,6 +583,21 @@ export function ChatPanel() {
     }
   }
 
+  /** In selection mode, a click picks or unpicks a message. A message still sending can't be picked. */
+  function togglePicked(message: ChatMessage) {
+    if (!selecting || isLocalMessage(message)) return
+    setPickedIds((current) =>
+      current.includes(message.id) ? current.filter((id) => id !== message.id) : [...current, message.id],
+    )
+  }
+
+  function openMessageMenu(message: ChatMessage, x: number, y: number) {
+    // Still sending: the server doesn't know this message yet, so there's nothing to reply, react or delete.
+    if (isLocalMessage(message)) return
+    setMenuMessage(message)
+    setMenuPos({ x, y })
+  }
+
   function openPerson(person: Pick<Participant, 'id' | 'name' | 'phone'>, isGroup = false) {
     const known = contacts.find((contact) => contact.id === person.id)
     const next: Contact = known ?? {
@@ -632,9 +637,9 @@ export function ChatPanel() {
           )}
           <div className="conn-meta">
             <strong>{me?.name ?? 'Arachat'}</strong>
-            <span className={`conn-status is-${status}`}>
+            <span className={`conn-status is-${connection.key}`} role="status">
               <i />
-              {statusLabel(status)}
+              {connection.label}
             </span>
           </div>
           <div className="chat-list-actions">
@@ -642,11 +647,7 @@ export function ChatPanel() {
               type="button"
               className="icon-btn"
               aria-label="Status"
-              onClick={() => {
-                setStatusOpen(true)
-                setStatusNote('')
-                void loadStatuses().then(setStatuses)
-              }}
+              onClick={() => setStatusOpen(true)}
             >
               <StatusIcon />
             </button>
@@ -664,7 +665,6 @@ export function ChatPanel() {
                     return
                   }
                   setLockSetup(true)
-                  setAppPin('')
                 }}
               >
                 Travar
@@ -737,38 +737,16 @@ export function ChatPanel() {
           ) : filtered.length === 0 ? (
             <p className="list-hint">Nenhuma conversa aqui.</p>
           ) : (
-            filtered.map((contact) => {
-              const last = messagesByContact[contact.id]?.at(-1)
-              const selected = contact.id === activeContactId
-              return (
-                <button
-                  key={contact.id}
-                  type="button"
-                  className={`chat-row ${selected ? 'is-selected' : ''}`}
-                  onClick={() => setActiveContactId(contact.id)}
-                >
-                  <Avatar contact={{ ...contact, photo: photos[contact.id] }} size={36} />
-                  <div className="chat-row-body">
-                    <div className="chat-row-top">
-                      <span className="chat-row-name">
-                        {contact.pinned ? <em className="row-flag">fixada</em> : null}
-                        {contact.muted ? <em className="row-flag">silenciada</em> : null}
-                        {contact.name}
-                      </span>
-                      <span className={`chat-row-time ${(contact.unread ?? 0) > 0 ? 'is-unread' : ''}`}>{last ? formatTime(last.at) : ''}</span>
-                    </div>
-                    <div className="chat-row-preview">
-                      {last?.fromMe ? <Ticks status={last.status} /> : null}
-                      <span>
-                        {last?.authorName && !last.fromMe ? `${last.authorName.split(' ')[0]}: ` : ''}
-                        {contact.typing || (last ? previewOf(last.text, last.kind) : contact.phone || 'Toque para conversar')}
-                      </span>
-                      {(contact.unread ?? 0) > 0 ? <b className="unread-badge">{contact.unread}</b> : null}
-                    </div>
-                  </div>
-                </button>
-              )
-            })
+            filtered.map((contact) => (
+              <ChatRow
+                key={contact.id}
+                contact={contact}
+                photo={photos[contact.id]}
+                last={messagesByContact[contact.id]?.at(-1)}
+                selected={contact.id === activeContactId}
+                onOpen={() => setActiveContactId(contact.id)}
+              />
+            ))
           )}
         </div>
         {hits.length ? (
@@ -865,42 +843,21 @@ export function ChatPanel() {
               </div>
             </header>
             {menuOpen ? (
-              <div className="thread-menu" role="menu">
-                <button type="button" onClick={() => runMenu('Dados do contato', 'local', undefined, 'info')}>Dados do contato</button>
-                <button type="button" onClick={() => runMenu('Pesquisar', 'local', undefined, 'search')}>Pesquisar</button>
-                <button type="button" onClick={() => runMenu('Selecionar mensagens', 'local', undefined, 'select')}>Selecionar mensagens</button>
-                <button type="button" onClick={() => runMenu('Silenciar por 8 horas', 'mute', '8h')}>Silenciar por 8 horas</button>
-                <button type="button" onClick={() => runMenu('Silenciar por 1 semana', 'mute', '1w')}>Silenciar por 1 semana</button>
-                <button type="button" onClick={() => runMenu('Silenciar notificações', 'mute', 'forever')}>Silenciar sempre</button>
-                <button type="button" onClick={() => runMenu('Ativar notificações', 'unmute')}>Ativar notificações</button>
-                <button type="button" onClick={() => runMenu('Mensagens temporárias: 24 horas', 'disappearing', '86400')}>Temporárias: 24 horas</button>
-                <button type="button" onClick={() => runMenu('Mensagens temporárias: 7 dias', 'disappearing', '604800')}>Temporárias: 7 dias</button>
-                <button type="button" onClick={() => runMenu('Mensagens temporárias: 90 dias', 'disappearing', '7776000')}>Temporárias: 90 dias</button>
-                <button type="button" onClick={() => runMenu('Desligar mensagens temporárias', 'disappearing', '0')}>Desligar temporárias</button>
-                <button type="button" onClick={() => runMenu('Arquivar conversa', 'archive')}>Arquivar</button>
-                <button type="button" onClick={() => runMenu('Desarquivar conversa', 'unarchive')}>Desarquivar</button>
-                <button type="button" onClick={() => runMenu(lockedIds.includes(active.id) ? 'Destravar conversa' : 'Travar conversa', 'local', undefined, 'lock')}>{lockedIds.includes(active.id) ? 'Destravar conversa' : 'Travar conversa'}</button>
-                <button type="button" onClick={() => runMenu('Tema da conversa', 'local', undefined, 'theme')}>Tema da conversa</button>
-                <button type="button" onClick={() => runMenu('Adicionar aos favoritos', 'pin')}>Adicionar aos favoritos</button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const name = window.prompt('Nome da lista')
-                    setMenuOpen(false)
-                    if (name?.trim()) void runCommand({ type: 'label', contactIds: [active.id], text: name.trim() })
-                  }}
-                >
-                  Adicionar à lista
-                </button>
-                <button type="button" onClick={() => runMenu('Exportar conversa', 'local', undefined, 'export')}>Exportar conversa</button>
-                <button type="button" onClick={() => runMenu('Fechar conversa', 'local', undefined, 'close')}>Fechar conversa</button>
-                <button type="button" onClick={() => void placeCall(active.id, false).then((result) => setCallNote({ message: result.message || result.error || 'Chamada', link: result.link }))}>Chamada de voz</button>
-                <button type="button" onClick={() => void placeCall(active.id, true).then((result) => setCallNote({ message: result.message || result.error || 'Chamada', link: result.link }))}>Chamada de vídeo</button>
-                <button type="button" onClick={() => runMenu('Denunciar', 'local', undefined, 'report')}>Denunciar</button>
-                <button type="button" onClick={() => runMenu('Marcar como não lida', 'unread')}>Marcar como não lida</button>
-                <button type="button" onClick={() => runMenu('Limpar conversa', 'clear')}>Limpar conversa</button>
-                <button type="button" onClick={() => runMenu('Bloquear contato', 'block')}>Bloquear</button>
-              </div>
+              <ThreadMenu
+                locked={lockedIds.includes(active.id)}
+                onRun={runMenu}
+                onAddToList={() => {
+                  const name = window.prompt('Nome da lista')
+                  setMenuOpen(false)
+                  if (name?.trim()) void runCommand({ type: 'label', contactIds: [active.id], text: name.trim() })
+                }}
+                onCall={(video) => {
+                  setMenuOpen(false)
+                  void placeCall(active.id, video).then((result) =>
+                    setCallNote({ message: result.message || result.error || 'Chamada', link: result.link }),
+                  )
+                }}
+              />
             ) : null}
             {pinnedMessage ? (
               <button
@@ -964,97 +921,21 @@ export function ChatPanel() {
                   {pinError ? <em>{pinError}</em> : null}
                   <button type="submit">Abrir</button>
                 </form>
-              ) : visibleThread.map((message) => {
-                const sticker = message.kind === 'sticker' && message.media
-                const photo = message.kind === 'image' && message.media
-                const audio = message.kind === 'audio' && message.media
-                const video = message.kind === 'video' && message.media
-                const caption = captionOf(message.text)
-                const hasCaption = Boolean(caption) && message.kind !== 'document'
-                const fresh = message.at >= openedAt
-                return (
-                  <div
-                    key={message.key ?? message.id}
-                    id={`msg-${message.id}`}
-                    className={`bubble-row ${message.fromMe ? 'is-out' : 'is-in'} ${fresh ? 'is-new' : ''} ${pickedIds.includes(message.id) ? 'is-picked' : ''} ${matches[matchAt] === message.id ? 'is-hit' : ''}`}
-                    onClick={() => {
-                      if (!selecting || isLocalMessage(message)) return
-                      setPickedIds((current) =>
-                        current.includes(message.id)
-                          ? current.filter((id) => id !== message.id)
-                          : [...current, message.id],
-                      )
-                    }}
-                    onContextMenu={(event) => {
-                      event.preventDefault()
-                      // Still sending: the server doesn't know this message yet, so there's nothing to reply, react or delete.
-                      if (isLocalMessage(message)) return
-                      setMenuMessage(message)
-                      setMenuPos({ x: event.clientX, y: event.clientY })
-                    }}
-                  >
-                    <div
-                      className={`bubble ${message.fromMe ? 'out' : 'in'} ${sticker ? 'is-sticker' : ''} ${photo || video ? 'is-media' : ''} ${hasCaption ? 'has-caption' : ''} ${audio ? 'is-audio' : ''} ${message.kind === 'document' ? 'is-doc' : ''} ${message.poll ? 'is-poll' : ''}`}
-                    >
-                      {message.viaBlast ? <em className="blast-tag">via disparo</em> : null}
-                      {active.isGroup && message.authorName && !message.fromMe ? (
-                        <button
-                          type="button"
-                          className="bubble-author"
-                          onClick={() =>
-                            message.authorId &&
-                            openPerson({
-                              id: message.authorId,
-                              name: message.authorName || 'Contato',
-                              phone: '',
-                            })
-                          }
-                        >
-                          {message.authorName}
-                        </button>
-                      ) : null}
-                      {message.quote ? <div className="bubble-quote">{message.quote.text || 'mensagem'}</div> : null}
-                      {message.starred ? <span className="star-mark">★</span> : null}
-                      {sticker || photo ? (
-                        <img src={message.media} alt={sticker ? 'Figurinha' : caption || 'Foto'} />
-                      ) : null}
-                      {audio ? <VoiceNote src={message.media || ''} duration={message.duration} /> : null}
-                      {video ? <video controls preload="metadata" src={message.media} /> : null}
-                      {message.kind === 'document' ? (
-                        <a className="doc-link" href={message.media || '#'} download={message.filename || message.text || 'documento'}>
-                          {message.filename || message.text || 'Documento'}
-                        </a>
-                      ) : null}
-                      {message.poll ? (
-                        <PollBubble poll={message.poll} onVote={(optionIds) => votePoll(active.id, message.id, optionIds)} />
-                      ) : null}
-                      {caption && message.kind !== 'document' && !message.poll ? (
-                        <p>
-                          <MessageText text={caption} />
-                        </p>
-                      ) : null}
-                      {!message.media && (message.kind === 'audio' || message.kind === 'video' || message.kind === 'sticker' || message.kind === 'image' || message.kind === 'document') ? (
-                        <button type="button" className="media-fetch" onClick={() => void fetchMedia(active.id, message.id)}>
-                          Baixar {message.kind === 'audio' ? 'áudio' : message.kind === 'video' ? 'vídeo' : message.kind === 'document' ? 'documento' : message.kind === 'sticker' ? 'figurinha' : 'foto'}
-                        </button>
-                      ) : null}
-                      {message.reactions?.length ? (
-                        <div className="reactions">
-                          {message.reactions.map((reaction) => (
-                            <Pop key={`${reaction.emoji}-${reaction.author || ''}`} animate={Date.now() - openedAt > 800}>
-                              {reaction.emoji}
-                            </Pop>
-                          ))}
-                        </div>
-                      ) : null}
-                      <span className="bubble-meta">
-                        {formatClock(message.at)}
-                        {message.fromMe ? <Ticks status={message.status} draw={fresh} /> : null}
-                      </span>
-                    </div>
-                  </div>
-                )
-              })}
+              ) : visibleThread.map((message) => (
+                <MessageBubble
+                  key={message.key ?? message.id}
+                  message={message}
+                  isGroup={Boolean(active.isGroup)}
+                  openedAt={openedAt}
+                  picked={pickedIds.includes(message.id)}
+                  hit={matches[matchAt] === message.id}
+                  onClick={() => togglePicked(message)}
+                  onMenu={(x, y) => openMessageMenu(message, x, y)}
+                  onOpenAuthor={openPerson}
+                  onVote={(optionIds) => votePoll(active.id, message.id, optionIds)}
+                  onFetchMedia={() => void fetchMedia(active.id, message.id)}
+                />
+              ))}
               {active.typing && !(lockedIds.includes(active.id) && !unlocked.includes(active.id)) ? (
                 <div className="bubble-row is-in is-new" aria-label={active.typing}>
                   <div className="bubble in typing-bubble">
@@ -1066,167 +947,21 @@ export function ChatPanel() {
               ) : null}
             </div>
             {selecting ? (
-              <div className="select-bar">
-                <span>{pickedIds.length} selecionada(s)</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const message = thread.find((item) => item.id === pickedIds[0]) ?? thread.at(-1)
-                    if (message) setReplyTo({ id: message.id, preview: (message.text || message.kind || 'mensagem').slice(0, 80) })
-                    setSelecting(false)
-                    setPickedIds([])
-                  }}
-                >
-                  Responder
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void runCommand({ type: 'react', contactIds: [active.id], text: '👍', messageIds: pickedIds })
-                    setSelecting(false)
-                    setPickedIds([])
-                  }}
-                >
-                  👍
-                </button>
-                {['❤️', '😂', '😮', '😢', '🙏'].map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    onClick={() => {
-                      void runCommand({ type: 'react', contactIds: [active.id], text: emoji, messageIds: pickedIds })
-                      setSelecting(false)
-                      setPickedIds([])
-                    }}
-                  >
-                    {emoji}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const text = thread.filter((item) => pickedIds.includes(item.id)).map((item) => item.text || item.kind || '').join('\n')
-                    void navigator.clipboard.writeText(text)
-                  }}
-                >
-                  Copiar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const message = thread.find((item) => item.id === pickedIds[0])
-                    if (!message) return
-                    if (message.media) {
-                      const link = document.createElement('a')
-                      link.href = message.media
-                      link.download = message.filename || 'arquivo'
-                      link.click()
-                      return
-                    }
-                    void fetchMedia(active.id, message.id)
-                  }}
-                >
-                  Baixar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void runCommand({ type: 'unstar', contactIds: [active.id], messageIds: pickedIds })
-                    setSelecting(false)
-                    setPickedIds([])
-                  }}
-                >
-                  Tirar estrela
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void runCommand({ type: 'unpinmsg', contactIds: [active.id], messageIds: pickedIds })
-                    setSelecting(false)
-                    setPickedIds([])
-                  }}
-                >
-                  Desafixar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const message = thread.find((item) => item.id === pickedIds[0])
-                    if (!message) return
-                    void readMessageInfo(message.id)
-                      .then((info) => setInfoNote(`Lida: ${info.read.join(', ') || 'ninguém'} · Entregue: ${info.delivered.join(', ') || 'ninguém'}`))
-                      .catch((error) => setInfoNote(error instanceof Error ? error.message : 'Sem informações'))
-                  }}
-                >
-                  Info
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const name = window.prompt('Encaminhar para quem?')
-                    const found = contacts.find((contact) => contact.name.toLowerCase().includes((name || '').trim().toLowerCase()))
-                    if (name && found) void runCommand({ type: 'forward', contactIds: [found.id], messageIds: pickedIds })
-                    setSelecting(false)
-                    setPickedIds([])
-                  }}
-                >
-                  Encaminhar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void runCommand({ type: 'star', contactIds: [active.id], messageIds: pickedIds })
-                    setSelecting(false)
-                    setPickedIds([])
-                  }}
-                >
-                  Estrela
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const text = window.prompt('Novo texto da mensagem')
-                    if (text?.trim()) void runCommand({ type: 'edit', contactIds: [active.id], text: text.trim(), messageIds: pickedIds })
-                    setSelecting(false)
-                    setPickedIds([])
-                  }}
-                >
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void runCommand({ type: 'pinmsg', contactIds: [active.id], messageIds: pickedIds })
-                    setSelecting(false)
-                    setPickedIds([])
-                  }}
-                >
-                  Fixar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void runCommand({ type: 'delete', contactIds: [active.id], text: 'me', messageIds: pickedIds })
-                    setSelecting(false)
-                    setPickedIds([])
-                  }}
-                >
-                  Para mim
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void runCommand({ type: 'delete', contactIds: [active.id], text: 'everyone', messageIds: pickedIds })
-                    setSelecting(false)
-                    setPickedIds([])
-                  }}
-                >
-                  Para todos
-                </button>
-                <button type="button" onClick={() => { setSelecting(false); setPickedIds([]) }}>
-                  Cancelar
-                </button>
-              </div>
+              <SelectionBar
+                chatId={active.id}
+                thread={thread}
+                pickedIds={pickedIds}
+                contacts={contacts}
+                runCommand={runCommand}
+                fetchMedia={fetchMedia}
+                readMessageInfo={readMessageInfo}
+                onReply={(message) => setReplyTo({ id: message.id, preview: replyPreview(message) })}
+                onNote={setInfoNote}
+                onDone={() => {
+                  setSelecting(false)
+                  setPickedIds([])
+                }}
+              />
             ) : null}
             {replyTo ? (
               <div className="reply-bar">
@@ -1257,7 +992,16 @@ export function ChatPanel() {
               <div className="call-note">
                 <span>{callNote.message}</span>
                 {callNote.link ? (
-                  <button type="button" onClick={() => void sendInChat(callNote.link || '')}>Enviar link</button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      sendInChat(callNote.link || '').catch((error: unknown) =>
+                        setAttachError(error instanceof Error ? error.message : 'Não deu para enviar o link.'),
+                      )
+                    }
+                  >
+                    Enviar link
+                  </button>
                 ) : null}
                 <button type="button" onClick={() => setCallNote(null)}>Fechar</button>
               </div>
@@ -1397,273 +1141,25 @@ export function ChatPanel() {
               )}
             </form>
             {infoOpen ? (
-              <aside className="info-panel">
-                <header className="info-head">
-                  <strong>{active.isGroup ? 'Dados do grupo' : 'Dados do contato'}</strong>
-                  <button type="button" className="icon-btn" aria-label="Fechar" onClick={() => setInfoOpen(false)}>
-                    <CloseIcon />
-                  </button>
-                </header>
-                <div className="info-scroll">
-                  <div className="info-contact">
-                    <Avatar contact={{ ...active, photo: photos[active.id] }} size={96} />
-                    <strong>{active.name}</strong>
-                    <span>
-                      {active.isGroup
-                        ? profile.participants.length
-                          ? `${profile.participants.length} participantes`
-                          : 'Grupo'
-                        : profile.phone || active.phone || 'Sem telefone visível'}
-                    </span>
-                    <button
-                      type="button"
-                      className="info-search"
-                      aria-label="Pesquisar na conversa"
-                      onClick={() => {
-                        setInfoOpen(false)
-                        setSearchOpen(true)
-                      }}
-                    >
-                      <SearchIcon size={18} />
-                    </button>
-                  </div>
-                  <section className="info-section">
-                    <h3>Sobre</h3>
-                    {profile.description ? (
-                      <p className="info-desc">
-                        <MessageText text={profile.description} />
-                      </p>
-                    ) : null}
-                    <button type="button" className="info-row" onClick={() => setLibrary('media')}>
-                      <span>Mídia, links e docs</span>
-                      <em>{profile.media + profile.links + profile.docs}</em>
-                    </button>
-                    <button type="button" className="info-row" onClick={() => setLibrary('starred')}>
-                      <span>Mensagens favoritas</span>
-                      <em>{profile.starred}</em>
-                    </button>
-                    <div className="info-row">
-                      <span>Notificações</span>
-                      <em>{profile.muted ? 'Silenciadas' : 'Ativas'}</em>
-                    </div>
-                    <div className="info-row">
-                      <span>Mensagens temporárias</span>
-                      <em>{profile.disappearing}</em>
-                    </div>
-                    {infoLoading ? <WebLoader label="Carregando dados…" size={64} /> : null}
-                    {library ? (
-                      <div className="library-list">
-                        <div className="library-tabs">
-                          {(['media', 'links', 'docs', 'starred'] as const).map((tab) => (
-                            <button key={tab} type="button" className={library === tab ? 'is-on' : ''} onClick={() => setLibrary(tab)}>
-                              {tab === 'media' ? 'Mídia' : tab === 'links' ? 'Links' : tab === 'docs' ? 'Docs' : 'Estrelas'}
-                            </button>
-                          ))}
-                        </div>
-                        {(library === 'media' ? profile.mediaItems : library === 'links' ? profile.linkItems : library === 'docs' ? profile.docItems : profile.starredItems).map((item: LibraryItem) => (
-                          <button
-                            key={`${item.kind}-${item.id}`}
-                            type="button"
-                            className="library-item"
-                            onClick={() => {
-                              setJumpId(item.id)
-                              setInfoOpen(false)
-                              if (library === 'links') setThreadQuery(item.text)
-                            }}
-                          >
-                            {item.text || item.kind}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </section>
-                  {active.isGroup ? (
-                    <section className="info-section">
-                      <h3>{profile.participants.length} participantes</h3>
-                      <div className="group-actions">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const name = window.prompt('Nome de quem entra')?.trim().toLowerCase()
-                            if (!name) return
-                            const person = contacts.find((contact) => !contact.isGroup && contact.name.toLowerCase().includes(name))
-                            if (!person) {
-                              setGroupNote('Não achei essa pessoa nos seus contatos.')
-                              return
-                            }
-                            void groupAction({ contactId: active.id, action: 'add', participantId: person.id })
-                              .then(setGroupNote)
-                              .catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
-                          }}
-                        >
-                          Adicionar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const name = window.prompt('Novo nome do grupo')
-                            if (!name) return
-                            void groupAction({ contactId: active.id, action: 'subject', text: name }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
-                          }}
-                        >
-                          Nome
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const text = window.prompt('Descrição do grupo', profile.description)
-                            if (text === null) return
-                            void groupAction({ contactId: active.id, action: 'description', text }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
-                          }}
-                        >
-                          Descrição
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void groupAction({ contactId: active.id, action: 'invite' }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
-                          }}
-                        >
-                          Link
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void groupAction({ contactId: active.id, action: 'leave' }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
-                          }}
-                        >
-                          Sair
-                        </button>
-                        <label className="file-label">
-                          Foto
-                          <input
-                            type="file"
-                            accept="image/*"
-                            hidden
-                            onChange={(event) => {
-                              const picked = event.target.files?.[0]
-                              event.target.value = ''
-                              if (!picked) return
-                              const reader = new FileReader()
-                              reader.onload = () => {
-                                const data = String(reader.result || '').split(',')[1] || ''
-                                void groupAction({
-                                  contactId: active.id,
-                                  action: 'picture',
-                                  file: { name: picked.name, mimetype: picked.type || 'image/jpeg', data },
-                                })
-                                  .then(setGroupNote)
-                                  .catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
-                              }
-                              reader.readAsDataURL(picked)
-                            }}
-                          />
-                        </label>
-                      </div>
-                      {groupNote ? <p className="list-hint">{groupNote}</p> : null}
-                      <div className="chat-search">
-                        <label className="chat-search-box">
-                          <SearchIcon size={16} />
-                          <input
-                            value={infoQuery}
-                            onChange={(event) => setInfoQuery(event.target.value)}
-                            placeholder="Pesquisar participante"
-                          />
-                        </label>
-                      </div>
-                      {!infoLoading && visiblePeople.length === 0 ? (
-                        <p className="list-hint">Nenhum participante encontrado.</p>
-                      ) : null}
-                      {visiblePeople.map((person) => (
-                        <div
-                          key={person.id}
-                          className="chat-row"
-                          onClick={() => openPerson(person)}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter') openPerson(person)
-                          }}
-                          role="button"
-                          tabIndex={0}
-                        >
-                          <Avatar
-                            contact={{
-                              initials: initialsOf(person.name),
-                              color: colorFor(person.id),
-                              photo: photos[person.id],
-                            }}
-                            size={36}
-                          />
-                          <div className="chat-row-body">
-                            <div className="chat-row-top">
-                              <span className="chat-row-name">{person.name}</span>
-                              {person.isAdmin ? <span className="admin-tag">admin</span> : null}
-                            </div>
-                            <div className="chat-row-preview">
-                              <span>{person.phone || 'abrir conversa'}</span>
-                              <button
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation()
-                                  void groupAction({ contactId: active.id, action: 'promote', participantId: person.id }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
-                                }}
-                              >
-                                Admin
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation()
-                                  void groupAction({ contactId: active.id, action: person.isAdmin ? 'demote' : 'remove', participantId: person.id }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
-                                }}
-                              >
-                                {person.isAdmin ? 'Rebaixar' : 'Remover'}
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </section>
-                  ) : (
-                    <section className="info-section">
-                      <h3>
-                        {profile.commonGroups.length
-                          ? `${profile.commonGroups.length} grupos em comum`
-                          : 'Grupos em comum'}
-                      </h3>
-                      {!infoLoading && profile.commonGroups.length === 0 ? (
-                        <p className="list-hint">Nenhum grupo em comum.</p>
-                      ) : null}
-                      {profile.commonGroups.map((group) => (
-                        <button
-                          key={group.id}
-                          type="button"
-                          className="chat-row"
-                          onClick={() => openPerson({ id: group.id, name: group.name, phone: '' }, true)}
-                        >
-                          <Avatar
-                            contact={{
-                              initials: initialsOf(group.name),
-                              color: colorFor(group.id),
-                              photo: photos[group.id],
-                            }}
-                            size={36}
-                          />
-                          <div className="chat-row-body">
-                            <div className="chat-row-top">
-                              <span className="chat-row-name">{group.name}</span>
-                            </div>
-                            {group.preview ? (
-                              <div className="chat-row-preview">
-                                <span>{group.preview}</span>
-                              </div>
-                            ) : null}
-                          </div>
-                        </button>
-                      ))}
-                    </section>
-                  )}
-                </div>
-              </aside>
+              <InfoPanel
+                active={active}
+                profile={profile}
+                loading={infoLoading}
+                photos={photos}
+                contacts={contacts}
+                groupAction={groupAction}
+                onClose={() => setInfoOpen(false)}
+                onSearch={() => {
+                  setInfoOpen(false)
+                  setSearchOpen(true)
+                }}
+                onJump={(messageId, text) => {
+                  setJumpId(messageId)
+                  setInfoOpen(false)
+                  if (text !== undefined) setThreadQuery(text)
+                }}
+                onOpenPerson={openPerson}
+              />
             ) : null}
           </>
         ) : (
@@ -1674,141 +1170,26 @@ export function ChatPanel() {
         )}
       </div>
       {menuMessage ? (
-        <>
-          <button type="button" className="scrim" aria-label="Fechar menu" onClick={() => setMenuMessage(null)} />
-          <div className="msg-menu" style={{ top: menuPos.y, left: menuPos.x }}>
-            <div className="quick-reacts" role="group" aria-label="Reagir">
-              {['👍', '❤️', '😂', '😮', '😢', '🙏'].map((emoji, index) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  style={{ animationDelay: `${40 + index * 35}ms` }}
-                  onClick={() => {
-                    void runCommand({ type: 'react', contactIds: [active?.id || menuMessage.contactId], text: emoji, messageIds: [menuMessage.id] })
-                    setMenuMessage(null)
-                  }}
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-            <button type="button" onClick={() => { setReplyTo({ id: menuMessage.id, preview: (menuMessage.text || menuMessage.kind || 'mensagem').slice(0, 80) }); setMenuMessage(null) }}>Responder</button>
-            <button type="button" onClick={() => { void navigator.clipboard.writeText(menuMessage.text || ''); setMenuMessage(null) }}>Copiar</button>
-            <button type="button" onClick={() => { setPickedIds([menuMessage.id]); setSelecting(true); setMenuMessage(null) }}>Selecionar</button>
-            <button type="button" onClick={() => { void runCommand({ type: menuMessage.starred ? 'unstar' : 'star', contactIds: [active?.id || menuMessage.contactId], messageIds: [menuMessage.id] }); setMenuMessage(null) }}>{menuMessage.starred ? 'Tirar estrela' : 'Estrela'}</button>
-            <button type="button" onClick={() => { if (menuMessage.media) { const link = document.createElement('a'); link.href = menuMessage.media; link.download = menuMessage.filename || 'arquivo'; link.click() } else void fetchMedia(menuMessage.contactId, menuMessage.id); setMenuMessage(null) }}>Baixar</button>
-            <button type="button" onClick={() => { void readMessageInfo(menuMessage.id).then((info) => setInfoNote(`Lida: ${info.read.join(', ') || 'ninguém'} · Entregue: ${info.delivered.join(', ') || 'ninguém'}`)); setMenuMessage(null) }}>Info</button>
-          </div>
-        </>
-      ) : null}
-      {newChatOpen ? (
-        <form
-          className="modal"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void openNumber(newPhone)
-              .then(() => {
-                setNewChatOpen(false)
-                setNewPhone('')
-              })
-              .catch((error) => setStatusNote(error instanceof Error ? error.message : 'Número inválido'))
+        <MessageMenu
+          message={menuMessage}
+          x={menuPos.x}
+          y={menuPos.y}
+          chatId={active?.id || menuMessage.contactId}
+          runCommand={runCommand}
+          fetchMedia={fetchMedia}
+          readMessageInfo={readMessageInfo}
+          onReply={(message) => setReplyTo({ id: message.id, preview: replyPreview(message) })}
+          onSelect={(message) => {
+            setPickedIds([message.id])
+            setSelecting(true)
           }}
-        >
-          <strong>Nova conversa</strong>
-          <input value={newPhone} onChange={(event) => setNewPhone(event.target.value)} placeholder="Número com DDI e DDD" />
-          {statusNote && !statusOpen ? <em>{statusNote}</em> : null}
-          <div>
-            <button type="button" onClick={() => setNewChatOpen(false)}>Cancelar</button>
-            <button type="submit">Abrir</button>
-          </div>
-        </form>
+          onNote={setInfoNote}
+          onClose={() => setMenuMessage(null)}
+        />
       ) : null}
-      {lockSetup ? (
-        <form
-          className="modal"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (!lockApp(appPin)) {
-              setStatusNote('Use 4 dígitos. Se já existe um PIN, ele precisa ser o mesmo.')
-              return
-            }
-            setLockSetup(false)
-            setAppPin('')
-          }}
-        >
-          <strong>Travar o Arachat</strong>
-          <input
-            value={appPin}
-            onChange={(event) => setAppPin(event.target.value.replace(/\D/g, '').slice(0, 4))}
-            inputMode="numeric"
-            placeholder="Crie um PIN de 4 dígitos"
-          />
-          <div>
-            <button type="button" onClick={() => setLockSetup(false)}>Cancelar</button>
-            <button type="submit">Travar</button>
-          </div>
-        </form>
-      ) : null}
-      {statusOpen ? (
-        <aside className="status-panel">
-          <header>
-            <strong>Status</strong>
-            <button type="button" onClick={() => setStatusOpen(false)}>Fechar</button>
-          </header>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (!statusText.trim() && !statusFile) return
-              void postStatus(statusText, statusFile ?? undefined)
-                .then((message) => {
-                  setStatusNote(message)
-                  setStatusText('')
-                  setStatusFile(null)
-                  return loadStatuses().then(setStatuses)
-                })
-                .catch((error) => setStatusNote(error instanceof Error ? error.message : 'Falha ao publicar'))
-            }}
-          >
-            <input value={statusText} onChange={(event) => setStatusText(event.target.value)} placeholder="Texto do status" />
-            <label className="text-btn">
-              Foto
-              <input
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(event) => {
-                  const picked = event.target.files?.[0]
-                  event.target.value = ''
-                  if (!picked) return
-                  const reader = new FileReader()
-                  reader.onload = () => {
-                    const result = String(reader.result || '')
-                    const comma = result.indexOf(',')
-                    setStatusFile({
-                      name: picked.name,
-                      mimetype: picked.type || 'image/jpeg',
-                      data: comma >= 0 ? result.slice(comma + 1) : result,
-                    })
-                  }
-                  reader.readAsDataURL(picked)
-                }}
-              />
-            </label>
-            {statusFile ? (
-              <img className="status-preview" src={`data:${statusFile.mimetype};base64,${statusFile.data}`} alt="" />
-            ) : null}
-            <button type="submit">Publicar</button>
-          </form>
-          {statusNote ? <p>{statusNote}</p> : null}
-          {statuses.length === 0 ? <p>Nenhum status carregado.</p> : null}
-          {statuses.map((item) => (
-            <article key={item.id}>
-              <strong>{item.name}</strong>
-              <span>{item.text || 'Status sem texto'}</span>
-            </article>
-          ))}
-        </aside>
-      ) : null}
+      {newChatOpen ? <NewChatModal openNumber={openNumber} onClose={() => setNewChatOpen(false)} /> : null}
+      {lockSetup ? <LockSetupModal lockApp={lockApp} onClose={() => setLockSetup(false)} /> : null}
+      {statusOpen ? <StatusPanel loadStatuses={loadStatuses} postStatus={postStatus} onClose={() => setStatusOpen(false)} /> : null}
     </section>
   )
 }

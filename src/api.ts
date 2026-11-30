@@ -27,3 +27,16 @@ export function request<T extends object = Reply>(event: string, payload?: unkno
     else socket.timeout(timeoutMs).emit(event, payload, done)
   })
 }
+
+/** How long a text message may wait for the server before it counts as failed. */
+export const SEND_TIMEOUT_MS = 20_000
+
+/**
+ * Like `request`, but fails right away when there's no connection. Socket.IO would keep the
+ * event and send it after reconnecting: by then the person already saw "failed" and may have
+ * sent it again, so the message would arrive twice.
+ */
+export function requestNow<T extends object = Reply>(event: string, payload: unknown, timeoutMs = SEND_TIMEOUT_MS) {
+  if (!socket.connected) return Promise.resolve({ ok: false, error: 'Sem conexão com o servidor' } as T & Reply)
+  return request<T>(event, payload, timeoutMs)
+}

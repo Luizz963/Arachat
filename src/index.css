@@ -140,7 +140,8 @@ button {
   background: #2e8bff;
 }
 
-.conn-status.is-connecting i {
+.conn-status.is-connecting i,
+.conn-status.is-lost i {
   background: #df9d3a;
 }
 

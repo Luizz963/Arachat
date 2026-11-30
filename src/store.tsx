@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { request, socket } from './api'
+import { request, requestNow, socket } from './api'
 import { mediaFields, pendingMessage, replaceLocalMessage, upsertMessage } from './messages'
 import type { LocalCommand } from './commands'
 import { loadAppLocked, loadCommandLog, loadLists, loadLocked, loadPins, loadTheme, saveAppLocked, saveCommandLog, saveLists, saveLocked, savePins, savePin, saveTheme, savedPin, type LocalList, type ThemeId } from './local'
@@ -26,6 +26,8 @@ import type {
 
 type Store = {
   status: ConnectionState['status']
+  /** Whether the browser is connected to the server right now. `status` is the server's own state. */
+  online: boolean
   me: ConnectionState['me']
   contacts: Contact[]
   photos: Record<string, string>
@@ -112,6 +114,7 @@ const StoreContext = createContext<Store | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<ConnectionState['status']>('idle')
+  const [online, setOnline] = useState(socket.connected)
   const [me, setMe] = useState<ConnectionState['me']>(null)
   const [contacts, setContacts] = useState<Contact[]>([])
   const [photos, setPhotos] = useState<Record<string, string>>({})
@@ -164,6 +167,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setActiveContactIdState((current) => current ?? payload.chats[0]?.id ?? null)
     }
 
+    const onConnect = () => setOnline(true)
+    const onDisconnect = () => setOnline(false)
+    socket.on('connect', onConnect)
+    socket.on('disconnect', onDisconnect)
+    // It may have connected between the first render and now.
+    setOnline(socket.connected)
     socket.on('snapshot', onSnapshot)
     socket.on('state', applyState)
     socket.on('photos', onPhotos)
@@ -227,6 +236,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })
 
     return () => {
+      socket.off('connect', onConnect)
+      socket.off('disconnect', onDisconnect)
       socket.off('snapshot', onSnapshot)
       socket.off('state', applyState)
       socket.off('photos', onPhotos)
@@ -265,7 +276,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })
     setMessagesByContact((prev) => upsertMessage(prev, local))
     setReplyTo(null)
-    const res = await request<{ message?: ChatMessage }>('send', { contactId: activeContactId, text: trimmed, quotedMessageId, quoteText, mentions })
+    const res = await requestNow<{ message?: ChatMessage }>('send', { contactId: activeContactId, text: trimmed, quotedMessageId, quoteText, mentions })
     setMessagesByContact((prev) => replaceLocalMessage(prev, local, res.ok ? res.message : undefined))
     if (!res.ok) throw new Error(res.error || 'Falha ao enviar')
   }, [activeContactId, replyTo])
@@ -278,7 +289,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!activeContactId) return
     const local = pendingMessage(activeContactId, mediaFields(file, kind, caption))
     setMessagesByContact((prev) => upsertMessage(prev, local))
-    const res = await request<{ message?: ChatMessage }>('send-media', { contactId: activeContactId, file, kind, caption }, 180_000)
+    const res = await requestNow<{ message?: ChatMessage }>('send-media', { contactId: activeContactId, file, kind, caption }, 180_000)
     setMessagesByContact((prev) => replaceLocalMessage(prev, local, res.ok ? res.message : undefined))
     if (!res.ok) throw new Error(res.error || 'Falha ao enviar arquivo')
   }, [activeContactId])
@@ -753,6 +764,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       status,
+      online,
       me,
       contacts,
       photos,
@@ -809,6 +821,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }),
     [
       status,
+      online,
       me,
       contacts,
       photos,
