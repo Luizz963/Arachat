@@ -2256,6 +2256,24 @@ button.info-row {
   }
 }
 
+/* Still sending: a small clock whose long hand turns slowly. */
+.ticks.is-pending {
+  width: 16px;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.ticks.is-pending .clock-hand {
+  transform-origin: 6px 6px;
+  animation: clock-turn 1.6s linear infinite;
+}
+
+@keyframes clock-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* Three dots while someone is typing (and under the assistant's spider). */
 .typing-bubble {
   display: inline-flex;

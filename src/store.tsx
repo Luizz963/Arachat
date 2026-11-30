@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { request, socket } from './api'
+import { mediaFields, pendingMessage, replaceLocalMessage, upsertMessage } from './messages'
 import type { LocalCommand } from './commands'
 import { loadAppLocked, loadCommandLog, loadLists, loadLocked, loadPins, loadTheme, saveAppLocked, saveCommandLog, saveLists, saveLocked, savePins, savePin, saveTheme, savedPin, type LocalList, type ThemeId } from './local'
 import type {
@@ -108,51 +109,6 @@ type Store = {
 }
 
 const StoreContext = createContext<Store | null>(null)
-
-function upsertMessage(
-  prev: Record<string, ChatMessage[]>,
-  message: ChatMessage,
-): Record<string, ChatMessage[]> {
-  const list = prev[message.contactId] ?? []
-  const existing = list.find((item) => item.id === message.id)
-  if (existing) {
-    const changed =
-      (message.media && message.media !== existing.media) ||
-      (message.authorName && message.authorName !== existing.authorName) ||
-      (message.duration && message.duration !== existing.duration) ||
-      (message.text && message.text !== existing.text) ||
-      (message.quote && message.quote.id !== existing.quote?.id) ||
-      (message.starred !== undefined && message.starred !== existing.starred) ||
-      (message.pinned !== undefined && message.pinned !== existing.pinned) ||
-      (message.gif !== undefined && message.gif !== existing.gif) ||
-      (message.poll && JSON.stringify(message.poll) !== JSON.stringify(existing.poll)) ||
-      (message.reactions && JSON.stringify(message.reactions) !== JSON.stringify(existing.reactions))
-    if (changed) {
-      return {
-        ...prev,
-        [message.contactId]: list.map((item) =>
-          item === existing
-            ? {
-                ...existing,
-                ...message,
-                media: message.media || existing.media,
-                quote: message.quote || existing.quote,
-                pinned: message.pinned ?? existing.pinned,
-                gif: message.gif ?? existing.gif,
-                poll: message.poll ?? existing.poll,
-                reactions: message.reactions ?? existing.reactions,
-              }
-            : item,
-        ),
-      }
-    }
-    return prev
-  }
-  return {
-    ...prev,
-    [message.contactId]: [...list, message].sort((a, b) => a.at - b.at),
-  }
-}
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<ConnectionState['status']>('idle')
@@ -302,9 +258,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!trimmed || !activeContactId) return
     const quotedMessageId = replyTo?.id
     const quoteText = replyTo?.preview
-    const res = await request('send', { contactId: activeContactId, text: trimmed, quotedMessageId, quoteText, mentions })
-    if (!res.ok) throw new Error(res.error || 'Falha ao enviar')
+    // Show the message right away with a clock; the server's answer replaces it.
+    const local = pendingMessage(activeContactId, {
+      text: trimmed,
+      quote: replyTo ? { id: replyTo.id, text: replyTo.preview } : undefined,
+    })
+    setMessagesByContact((prev) => upsertMessage(prev, local))
     setReplyTo(null)
+    const res = await request<{ message?: ChatMessage }>('send', { contactId: activeContactId, text: trimmed, quotedMessageId, quoteText, mentions })
+    setMessagesByContact((prev) => replaceLocalMessage(prev, local, res.ok ? res.message : undefined))
+    if (!res.ok) throw new Error(res.error || 'Falha ao enviar')
   }, [activeContactId, replyTo])
 
   const sendFile = useCallback(async (
@@ -313,7 +276,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     caption = '',
   ) => {
     if (!activeContactId) return
-    const res = await request('send-media', { contactId: activeContactId, file, kind, caption }, 180_000)
+    const local = pendingMessage(activeContactId, mediaFields(file, kind, caption))
+    setMessagesByContact((prev) => upsertMessage(prev, local))
+    const res = await request<{ message?: ChatMessage }>('send-media', { contactId: activeContactId, file, kind, caption }, 180_000)
+    setMessagesByContact((prev) => replaceLocalMessage(prev, local, res.ok ? res.message : undefined))
     if (!res.ok) throw new Error(res.error || 'Falha ao enviar arquivo')
   }, [activeContactId])
 

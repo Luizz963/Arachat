@@ -50,7 +50,13 @@ export type ChatMessage = {
   fromMe: boolean
   at: number
   viaBlast?: boolean
-  status: 'sent' | 'delivered' | 'read'
+  /** `pending`: only in the browser, while the server hasn't confirmed it yet (shows a clock). */
+  status: 'pending' | 'sent' | 'delivered' | 'read'
+  /**
+   * Only in the browser: the React key, when it isn't `id`. A message sent from here keeps the
+   * key it had while pending, so its bubble isn't drawn again when the server's copy arrives.
+   */
+  key?: string
   kind?: 'text' | 'sticker' | 'image' | 'audio' | 'video' | 'document'
   media?: string
   authorId?: string

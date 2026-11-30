@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { formatClock, formatTime } from '../format'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { colorFor, formatClock, formatTime, initialsOf } from '../format'
 import {
   AttachIcon,
   CloseIcon,
@@ -15,35 +15,19 @@ import {
 import { startOfToday } from '../assist'
 import { LOCAL_NOTES } from '../commands'
 import { chatExportHtml, downloadBlob } from '../exportChat'
+import { captionOf, fileFromMedia, previewOf } from '../messageText'
+import { isLocalMessage } from '../messages'
 import { loadDrafts, saveDrafts, savedPin } from '../local'
 import { HangingSpider, Pop, WebLoader, shake } from '../Spider'
 import { useStore } from '../store'
+import { Avatar } from './Avatar'
+import { MessageText } from './MessageText'
 import { PollBubble } from './PollBubble'
+import { Ticks } from './Ticks'
+import { VoiceNote } from './VoiceNote'
 import type { ChatMessage, ChatProfile, CommandAction, CommandFile, Contact, LibraryItem, Participant } from '../types'
 
 const EMOJIS = ['😀', '😁', '😂', '🤣', '😊', '😍', '😘', '😎', '🤔', '😅', '😭', '😡', '👍', '👎', '🙏', '👏', '🔥', '❤️', '💚', '✨', '🎉', '✅', '❌', '💯', '🤝', '😴', '🙄', '🥳', '😢', '🤗', '👀', '💬', '📷', '🎵', '⭐']
-
-const LINK_PATTERN = /((?:https?:\/\/|www\.)[^\s]+)/gi
-
-function Avatar({
-  contact,
-  size = 40,
-}: {
-  contact: Pick<Contact, 'initials' | 'color'> & { photo?: string }
-  size?: number
-}) {
-  if (contact.photo) {
-    return <img className="avatar" src={contact.photo} alt="" style={{ width: size, height: size }} />
-  }
-  return (
-    <div
-      className="avatar"
-      style={{ width: size, height: size, background: contact.color, fontSize: size * 0.34 }}
-    >
-      {contact.initials}
-    </div>
-  )
-}
 
 const emptyProfile: ChatProfile = {
   description: '',
@@ -62,159 +46,11 @@ const emptyProfile: ChatProfile = {
   starredItems: [],
 }
 
-const MEDIA_LABELS = new Set(['Foto', 'Áudio', 'Vídeo', 'Figurinha', 'Documento'])
-
-/** Sent ✓, delivered ✓✓, read ✓✓ in blue. With `draw`, each new check is drawn as it appears. */
-function Ticks({ status, draw = false }: { status?: ChatMessage['status']; draw?: boolean }) {
-  const one = status === 'sent'
-  const label = one ? 'Enviada' : status === 'read' ? 'Lida' : 'Entregue'
-  return (
-    <span className={`ticks ${status === 'read' ? 'is-read' : ''} ${draw ? 'is-drawn' : ''}`} role="img" aria-label={label}>
-      <svg key={one ? 'one' : 'two'} width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path pathLength={1} d="M1.5 6 4.2 8.7 9.8 2.3" />
-        {one ? null : <path pathLength={1} d="M7.2 8.7 12.8 2.3" />}
-      </svg>
-    </span>
-  )
-}
-
-function clock(seconds: number) {
-  const total = Math.max(0, Math.floor(seconds))
-  const minutes = Math.floor(total / 60)
-  const rest = total % 60
-  return `${minutes}:${String(rest).padStart(2, '0')}`
-}
-
-function VoiceNote({ src, duration }: { src: string; duration?: number }) {
-  const audioRef = useRef<HTMLAudioElement>(null)
-  const [playing, setPlaying] = useState(false)
-  const [current, setCurrent] = useState(0)
-  const [decoded, setDecoded] = useState(0)
-  const total = duration && duration > 0 ? duration : decoded
-
-  useEffect(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    const onTime = () => setCurrent(audio.currentTime || 0)
-    const onMeta = () => {
-      if (Number.isFinite(audio.duration) && audio.duration > 0) setDecoded(Math.round(audio.duration))
-    }
-    const onEnd = () => {
-      setPlaying(false)
-      setCurrent(0)
-    }
-    audio.addEventListener('timeupdate', onTime)
-    audio.addEventListener('loadedmetadata', onMeta)
-    audio.addEventListener('durationchange', onMeta)
-    audio.addEventListener('ended', onEnd)
-    return () => {
-      audio.removeEventListener('timeupdate', onTime)
-      audio.removeEventListener('loadedmetadata', onMeta)
-      audio.removeEventListener('durationchange', onMeta)
-      audio.removeEventListener('ended', onEnd)
-    }
-  }, [src])
-
-  async function toggle() {
-    const audio = audioRef.current
-    if (!audio) return
-    if (playing) {
-      audio.pause()
-      setPlaying(false)
-      return
-    }
-    await audio.play()
-    setPlaying(true)
-  }
-
-  return (
-    <div className="voice">
-      <button type="button" className="voice-play" onClick={() => void toggle()} aria-label={playing ? 'Pausar' : 'Ouvir'}>
-        {playing ? '❚❚' : '▶'}
-      </button>
-      <span className="voice-track" aria-hidden="true">
-        <i style={{ width: `${total ? Math.min(100, (current / total) * 100) : 0}%` }} />
-      </span>
-      <span className="voice-time">
-        {clock(current)}/{clock(total)}
-      </span>
-      <audio ref={audioRef} src={src} preload="metadata" />
-    </div>
-  )
-}
-
-function fileFromMedia(message: ChatMessage): CommandFile | null {
-  const media = message.media || ''
-  const match = media.match(/^data:([^;,]+);base64,(.+)$/)
-  if (!match?.[1] || !match[2]) return null
-  return { name: message.filename || 'arquivo', mimetype: match[1], data: match[2] }
-}
-
-function isRawPreview(text: string) {
-  return text.length > 64 && (/^\/9j\//.test(text) || /^iVBOR/.test(text) || /^UklGR/.test(text) || /^R0lGOD/.test(text))
-}
-
-function captionOf(text: string) {
-  const value = text.trim()
-  if (!value || MEDIA_LABELS.has(value) || isRawPreview(value)) return ''
-  return text
-}
-
-function previewOf(text: string, kind?: string) {
-  const caption = captionOf(text)
-  if (caption) return caption
-  if (kind === 'image') return 'Foto'
-  if (kind === 'audio') return 'Áudio'
-  if (kind === 'video') return 'Vídeo'
-  if (kind === 'sticker') return 'Figurinha'
-  return text
-}
-
 function statusLabel(status: string) {
   if (status === 'ready') return 'conectado'
   if (status === 'connecting') return 'conectando...'
   if (status === 'offline') return 'offline'
   return 'aguardando'
-}
-
-function colorFor(id: string) {
-  const colors = ['#2e8bff', '#53bdeb', '#df9d3a', '#c486ea', '#8b6cff', '#ef5d6a', '#6aa3f9']
-  let hash = 0
-  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  return colors[hash % colors.length]!
-}
-
-function initialsOf(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (!parts.length) return '?'
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
-  return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()
-}
-
-function MessageText({ text }: { text: string }) {
-  const nodes: ReactNode[] = []
-  let last = 0
-  for (const match of text.matchAll(LINK_PATTERN)) {
-    const index = match.index ?? 0
-    if (index > last) nodes.push(text.slice(last, index))
-    let raw = match[1] ?? ''
-    const trail = raw.match(/[),.!?;:]+$/)
-    let suffix = ''
-    if (trail) {
-      suffix = trail[0]
-      raw = raw.slice(0, -suffix.length)
-    }
-    const href = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`
-    nodes.push(
-      <a key={`${index}-${raw}`} href={href} target="_blank" rel="noreferrer noopener">
-        {raw}
-      </a>,
-    )
-    if (suffix) nodes.push(suffix)
-    last = index + match[0].length
-  }
-  if (last < text.length) nodes.push(text.slice(last))
-  return <>{nodes}</>
 }
 
 export function ChatPanel() {
@@ -647,7 +483,9 @@ export function ChatPanel() {
       const reader = new FileReader()
       reader.onload = () => {
         const data = String(reader.result || '').split(',')[1] || ''
-        void sendFile({ name: 'audio.webm', mimetype: blob.type || 'audio/webm', data }, 'audio')
+        sendFile({ name: 'audio.webm', mimetype: blob.type || 'audio/webm', data }, 'audio').catch((error: unknown) =>
+          setAttachError(error instanceof Error ? error.message : 'Não deu para enviar o áudio.'),
+        )
       }
       reader.readAsDataURL(blob)
     }
@@ -658,16 +496,23 @@ export function ChatPanel() {
 
   async function handleSend() {
     if (!draft.trim() || sending) return
-    setSending(true)
+    // The message shows in the thread at once with a clock, so the box is free for the next one.
+    const text = draft
+    const tagged = mentions
+    const sentTo = activeContactId
+    setDraft('')
+    setMentions([])
+    setEmojiOpen(false)
+    setAttachError('')
     try {
-      await sendInChat(draft, mentions)
-      setDraft('')
-      setMentions([])
-      setEmojiOpen(false)
+      await sendInChat(text, tagged)
     } catch (error) {
-      console.error(error)
-    } finally {
-      setSending(false)
+      setAttachError(error instanceof Error ? error.message : 'Não deu para enviar a mensagem.')
+      // Give the text back so nothing is lost, unless the person already moved on.
+      if (draftContact.current === sentTo) {
+        setDraft((current) => current || text)
+        setMentions((current) => (current.length ? current : tagged))
+      }
     }
   }
 
@@ -1129,11 +974,11 @@ export function ChatPanel() {
                 const fresh = message.at >= openedAt
                 return (
                   <div
-                    key={message.id}
+                    key={message.key ?? message.id}
                     id={`msg-${message.id}`}
                     className={`bubble-row ${message.fromMe ? 'is-out' : 'is-in'} ${fresh ? 'is-new' : ''} ${pickedIds.includes(message.id) ? 'is-picked' : ''} ${matches[matchAt] === message.id ? 'is-hit' : ''}`}
                     onClick={() => {
-                      if (!selecting) return
+                      if (!selecting || isLocalMessage(message)) return
                       setPickedIds((current) =>
                         current.includes(message.id)
                           ? current.filter((id) => id !== message.id)
@@ -1142,6 +987,8 @@ export function ChatPanel() {
                     }}
                     onContextMenu={(event) => {
                       event.preventDefault()
+                      // Still sending: the server doesn't know this message yet, so there's nothing to reply, react or delete.
+                      if (isLocalMessage(message)) return
                       setMenuMessage(message)
                       setMenuPos({ x: event.clientX, y: event.clientY })
                     }}
@@ -1473,6 +1320,9 @@ export function ChatPanel() {
                           setSending(true)
                           void sendFile(file, mediaGrid, draft.trim())
                             .then(() => setDraft(''))
+                            .catch((error: unknown) =>
+                              setAttachError(error instanceof Error ? error.message : 'Não deu para enviar o arquivo.'),
+                            )
                             .finally(() => setSending(false))
                         }}
                       >
