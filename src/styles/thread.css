@@ -104,6 +104,11 @@
   background: #2a2f3a;
 }
 
+/* The ← back to the list: only on phones (phone.css). */
+.thread-back {
+  display: none;
+}
+
 /* The "⋮" menu. */
 .thread-menu {
   position: absolute;

@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { request, requestNow, socket } from './api'
 import { t } from './i18n'
+import { isPhone, type PhoneView } from './layout'
 import { clearSession, loadSession, saveSession, type Session } from './session'
 import { mediaFields, pendingMessage, replaceLocalMessage, upsertMessage } from './messages'
 import type { LocalCommand } from './commands'
@@ -48,6 +49,11 @@ type Store = {
   /** Whether the Assistente panel is showing; the left bar opens and closes it. */
   assistantOpen: boolean
   setAssistantOpen: (open: boolean) => void
+  /** Phones show one screen at a time: the chat list, an open chat or the Assistente. */
+  phoneView: PhoneView
+  showPhoneView: (view: PhoneView) => void
+  /** The ← in an open chat (and the phone's own back button): back to where the chat was opened from. */
+  phoneBack: () => void
   lists: LocalList[]
   addToList: (name: string, contactIds: string[]) => void
   lockedIds: string[]
@@ -141,6 +147,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [pendingCommand, setPendingCommand] = useState<Store['pendingCommand']>(null)
   const [theme, setThemeState] = useState<ThemeId>(() => loadTheme())
   const [assistantOpen, setAssistantOpenState] = useState(() => loadAssistantOpen())
+  const [phoneView, setPhoneView] = useState<PhoneView>('list')
+  const phoneViewRef = useRef(phoneView)
+  phoneViewRef.current = phoneView
   const [lists, setLists] = useState<LocalList[]>(() => loadLists())
   const [lockedIds, setLockedIds] = useState<string[]>(() => loadLocked())
   const [appLocked, setAppLocked] = useState(() => loadAppLocked())
@@ -590,14 +599,51 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  // On a phone, each screen after the chat list is a step in the browser's history, so the
+  // phone's back button goes back inside the app instead of leaving it.
+  useEffect(() => {
+    if (window.history.state?.arachatView) window.history.replaceState(null, '')
+    const onPop = (event: PopStateEvent) => {
+      const view = event.state?.arachatView
+      setPhoneView(view === 'chat' || view === 'assistant' ? view : 'list')
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  const phoneBack = useCallback(() => {
+    if (isPhone() && window.history.state?.arachatView) window.history.back()
+    else setPhoneView('list')
+  }, [])
+
+  const showPhoneView = useCallback((next: PhoneView) => {
+    const current = phoneViewRef.current
+    if (next === current) return
+    if (!isPhone()) {
+      setPhoneView(next)
+      return
+    }
+    if (next === 'list') {
+      phoneBack()
+      return
+    }
+    // list → chat, list → assistant and assistant → chat are steps forward; anything else swaps.
+    if (current === 'list' || next === 'chat') window.history.pushState({ arachatView: next }, '')
+    else window.history.replaceState({ arachatView: next }, '')
+    phoneViewRef.current = next
+    setPhoneView(next)
+  }, [phoneBack])
+
   const setActiveContactId = useCallback((id: string | null) => {
     setActiveContactIdState(id)
+    if (id) showPhoneView('chat')
+    else if (phoneViewRef.current === 'chat') phoneBack()
     if (!id) return
     socket.emit('open-chat', { contactId: id }, (res: { ok?: boolean; messages?: ChatMessage[] }) => {
       if (!res?.messages) return
       mergeThread(res.messages)
     })
-  }, [mergeThread])
+  }, [mergeThread, showPhoneView, phoneBack])
 
   const ensureThread = useCallback(async (contactId: string) => {
     const res = await request<{ messages?: ChatMessage[] }>('peek-thread', { contactId })
@@ -796,6 +842,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setMessagesByContact({})
     setActiveContactIdState(null)
     setCommandMessages([])
+    setPhoneView('list')
   }, [])
 
   const value = useMemo<Store>(
@@ -830,6 +877,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setTheme,
       assistantOpen,
       setAssistantOpen,
+      phoneView,
+      showPhoneView,
+      phoneBack,
       lists,
       addToList,
       lockedIds,
@@ -891,6 +941,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setTheme,
       assistantOpen,
       setAssistantOpen,
+      phoneView,
+      showPhoneView,
+      phoneBack,
       lists,
       addToList,
       lockedIds,

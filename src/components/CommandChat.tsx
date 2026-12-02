@@ -7,6 +7,7 @@ import { request } from '../api'
 import { LOCAL_NOTES, assistantHelp, closestExample, fold, looseContacts, messageMentions, type ParsedCommand } from '../commands'
 import { assistantGuide, parseRequest } from '../commands-en'
 import { language, t } from '../i18n'
+import { usePhone } from '../layout'
 import { Spider } from '../Spider'
 import { useStore } from '../store'
 import type { CommandAction, CommandFile, Contact } from '../types'
@@ -115,7 +116,9 @@ export function CommandChat() {
     lockApp,
     logout,
     setAssistantOpen,
+    showPhoneView,
   } = useStore()
+  const phone = usePhone()
   const ready = status === 'ready'
   const [selected, setSelected] = useState<Contact[]>([])
   const [input, setInput] = useState('')
@@ -875,7 +878,8 @@ export function CommandChat() {
           className="icon-btn"
           aria-label={t('Fechar o Assistente')}
           title={t('Fechar o Assistente')}
-          onClick={() => setAssistantOpen(false)}
+          // On a phone the Assistente is a screen: closing it goes back to the chat list.
+          onClick={() => (phone ? showPhoneView('list') : setAssistantOpen(false))}
         >
           <CloseIcon size={14} />
         </button>

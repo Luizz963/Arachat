@@ -16,6 +16,7 @@ Sign in with any phone number (the code appears on screen, nothing is sent), the
 ## Highlights
 
 - **Assistant that understands English and Portuguese, without AI:** local parsers for each language. The Portuguese one handles formal and informal verb forms and names with or without accents; the English one keeps the message word for word (*"tell Pedro that Ana arrived"* goes to Pedro). An AI model (Gemini, Ollama or any OpenAI-compatible API) is optional, only for requests the parsers don't understand.
+- **Works on phones:** on a small screen it becomes a phone app, like WhatsApp on a phone: one screen at a time, a tab bar at the bottom, a ← back button that matches the phone's own back button, and a long press for the message menu. On tablets the Assistant slides over the chat.
 - **Two languages, everywhere:** every screen, the assistant's answers, the server's messages and even the demo chats come in English or Portuguese. Each text is written once in Portuguese and looked up in an English catalog (the gettext approach), and a test fails if any text is missing its translation.
 - **Safe by design:** every action that sends, deletes, forwards or blocks opens a confirmation that names who is affected. Actions that can't be undone get a red button.
 - **Real-time:** Socket.IO pushes new messages, ticks (✓ sent, ✓✓ delivered, blue read) and "digitando..." as they happen.
@@ -187,6 +188,7 @@ src/
   commands.ts          Local Portuguese command parser
   commands-en.ts       Local English command parser
   i18n.ts, i18n-en.ts  The app's language (t()) and its English texts
+  layout.ts            Phone or not, and which screen a phone shows
   messages.ts          Message list updates (pending 🕓, ticks)
   session.ts           Who signed in on this browser
   components/

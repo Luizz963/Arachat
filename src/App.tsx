@@ -6,6 +6,7 @@ import { PetSpider, shake, stillMotion, type SpiderHandle } from './Spider'
 import { DEMO } from './api'
 import { t } from './i18n'
 import { LanguageSwitch } from './components/LanguageSwitch'
+import { usePhone } from './layout'
 import { StoreProvider, useStore } from './store'
 
 function AppLock() {
@@ -124,12 +125,15 @@ function DemoBanner() {
 
 /** The sign-in screens until someone signs in on this browser, then the app. */
 function Screens() {
-  const { session, assistantOpen } = useStore()
+  const { session, assistantOpen, phoneView } = useStore()
+  const phone = usePhone()
   if (!session) return <Login />
+  // On a phone the Assistente is one of the screens (src/styles/phone.css shows one at a time).
+  // It stays mounted there, so a request still running isn't lost when you look at a chat.
   return (
-    <div className={`app ${assistantOpen ? '' : 'no-assistant'}`}>
+    <div className={`app view-${phoneView} ${assistantOpen ? '' : 'no-assistant'}`}>
       <ChatPanel />
-      {assistantOpen ? <CommandChat /> : null}
+      {assistantOpen || phone ? <CommandChat /> : null}
       <ConfirmBar />
       <AppLock />
     </div>

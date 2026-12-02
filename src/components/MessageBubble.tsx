@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { formatClock, nameColorFor } from '../format'
 import { t } from '../i18n'
 import { captionOf } from '../messageText'
@@ -49,6 +50,9 @@ export function MessageBubble({
   onVote: (optionIds: number[]) => Promise<void>
   onFetchMedia: () => void
 }) {
+  // A long press opens the menu on phones (iPhones don't send the right-click event Android does).
+  const press = useRef<number | undefined>(undefined)
+  const longPressed = useRef(false)
   const sticker = message.kind === 'sticker' && message.media
   const photo = message.kind === 'image' && message.media
   const audio = message.kind === 'audio' && message.media
@@ -86,6 +90,24 @@ export function MessageBubble({
         event.preventDefault()
         onMenu(event.clientX, event.clientY)
       }}
+      onTouchStart={(event) => {
+        const touch = event.touches[0]
+        window.clearTimeout(press.current)
+        longPressed.current = false
+        if (touch && event.touches.length === 1) {
+          press.current = window.setTimeout(() => {
+            longPressed.current = true
+            onMenu(touch.clientX, touch.clientY)
+          }, 500)
+        }
+      }}
+      onTouchMove={() => window.clearTimeout(press.current)}
+      onTouchEnd={(event) => {
+        window.clearTimeout(press.current)
+        // The tap that ends a long press must not also click (it would close the menu at once).
+        if (longPressed.current) event.preventDefault()
+      }}
+      onTouchCancel={() => window.clearTimeout(press.current)}
     >
       {message.fromMe ? null : (
         // Always there for incoming messages, so a run's bubbles line up; the picture only on the first.

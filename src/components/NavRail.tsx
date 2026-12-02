@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { connectionOf } from '../connection'
 import { t } from '../i18n'
+import { usePhone } from '../layout'
 import { LockIcon, LogoutIcon, MessageIcon, SparkleIcon, StatusIcon } from '../icons'
 import { Spider } from '../Spider'
 import { useStore } from '../store'
@@ -9,6 +10,7 @@ import { LanguageSwitch } from './LanguageSwitch'
 
 function RailButton({
   label,
+  short,
   active = false,
   pressed,
   badge = 0,
@@ -16,6 +18,8 @@ function RailButton({
   children,
 }: {
   label: string
+  /** The word under the icon in the phone's tab bar. */
+  short: string
   active?: boolean
   /** For toggles (the Assistente button): whether it's switched on. */
   pressed?: boolean
@@ -34,13 +38,17 @@ function RailButton({
     >
       {children}
       {badge ? <b className="rail-badge">{badge > 99 ? '99+' : badge}</b> : null}
+      <span className="rail-label" aria-hidden="true">
+        {short}
+      </span>
     </button>
   )
 }
 
 /**
  * The slim bar on the far left, like WhatsApp's: chats, status and the Assistente on top;
- * lock and my profile (with "Sair") at the bottom.
+ * lock and my profile (with "Sair") at the bottom. On a phone it's the tab bar at the bottom,
+ * and the Assistente is a screen of its own instead of a side panel.
  */
 export function NavRail({
   unreadChats,
@@ -54,8 +62,10 @@ export function NavRail({
   onStatus: () => void
   onLock: () => void
 }) {
-  const { me, photos, session, status, online, assistantOpen, setAssistantOpen, logout } = useStore()
+  const { me, photos, session, status, online, assistantOpen, setAssistantOpen, phoneView, showPhoneView, logout } = useStore()
+  const phone = usePhone()
   const [menuOpen, setMenuOpen] = useState(false)
+  const assistantShown = phone ? phoneView === 'assistant' : assistantOpen
   const connection = connectionOf(status, online)
   const ready = status === 'ready'
   const name = me?.name ?? session?.name ?? 'Arachat'
@@ -75,17 +85,30 @@ export function NavRail({
       <span className="rail-logo">
         <Spider size={36} shape="tile" label="Arachat" />
       </span>
-      <RailButton label={t('Conversas')} active badge={unreadChats} onClick={onChats}>
+      <RailButton
+        label={t('Conversas')}
+        short={t('Conversas')}
+        active={!phone || phoneView !== 'assistant'}
+        badge={unreadChats}
+        onClick={() => {
+          onChats()
+          showPhoneView('list')
+        }}
+      >
         <MessageIcon size={22} />
       </RailButton>
-      <RailButton label={t('Status')} onClick={onStatus}>
+      <RailButton label={t('Status')} short={t('Status')} onClick={onStatus}>
         <StatusIcon size={22} />
       </RailButton>
       <RailButton
-        label={assistantOpen ? t('Esconder o Assistente') : t('Mostrar o Assistente')}
-        active={assistantOpen}
-        pressed={assistantOpen}
-        onClick={() => setAssistantOpen(!assistantOpen)}
+        label={assistantShown ? t('Esconder o Assistente') : t('Mostrar o Assistente')}
+        short={t('Assistente')}
+        active={assistantShown}
+        pressed={assistantShown}
+        onClick={() => {
+          if (phone) showPhoneView(phoneView === 'assistant' ? 'list' : 'assistant')
+          else setAssistantOpen(!assistantOpen)
+        }}
       >
         <SparkleIcon size={22} />
       </RailButton>
@@ -93,7 +116,7 @@ export function NavRail({
       <span className="rail-gap" />
 
       {ready ? (
-        <RailButton label={t('Travar o Arachat')} onClick={onLock}>
+        <RailButton label={t('Travar o Arachat')} short={t('Travar')} onClick={onLock}>
           <LockIcon size={22} />
         </RailButton>
       ) : null}
@@ -107,6 +130,9 @@ export function NavRail({
       >
         <Avatar contact={picture} size={36} />
         <i className={`rail-dot is-${connection.key}`} aria-hidden="true" />
+        <span className="rail-label" aria-hidden="true">
+          {t('Perfil')}
+        </span>
       </button>
 
       {menuOpen ? (

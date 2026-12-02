@@ -154,6 +154,7 @@ export const EN: Record<string, string> = {
   'Mostrar o Assistente': 'Show the Assistant',
   'Seu perfil: {name}, {status}': 'Your profile: {name}, {status}',
   'Fechar o menu': 'Close the menu',
+  Perfil: 'Profile',
 
   // ---- chat list and chat (ChatPanel.tsx, ChatRow.tsx) ----
   'Abra uma conversa antes de soltar a imagem.': 'Open a chat before dropping the image.',

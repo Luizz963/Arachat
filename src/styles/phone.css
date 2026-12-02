@@ -1,0 +1,343 @@
+/* Tablets and phones.
+   Tablets keep the chat list and the conversation side by side; the Assistente slides over them.
+   Phones show one screen at a time, like WhatsApp: the chat list, an open chat or the Assistente
+   (`.app.view-*`, set from src/layout.ts), with a tab bar at the bottom. */
+
+/* The page follows the visible part of the screen, which shrinks when a phone shows its toolbars. */
+@supports (height: 100dvh) {
+  #root {
+    height: 100dvh;
+  }
+}
+
+/* ---------- Tablets ---------- */
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .app,
+  .app.no-assistant {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat {
+    grid-template-columns: 64px clamp(280px, 34vw, 340px) minmax(0, 1fr);
+  }
+
+  /* The Assistente becomes a panel over the right side instead of a third column. */
+  .app > .cmd {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9;
+    width: min(380px, 100%);
+    box-shadow: -18px 0 40px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 760px) {
+  .app,
+  .app.no-assistant {
+    display: block;
+    /* The tab bar's height, with the space some phones keep for their home bar. */
+    --tabbar: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* One screen at a time, with the tab bar under it. */
+  .chat {
+    position: absolute;
+    inset: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .chat > .chat-list,
+  .chat > .chat-thread {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .chat > .rail {
+    grid-row: 2;
+  }
+
+  .app:not(.view-chat) .chat-thread,
+  .app.view-chat .chat-list,
+  .app.view-chat .rail {
+    display: none;
+  }
+
+  /* The Assistente: a full screen above the tab bar. */
+  .app > .cmd {
+    display: none;
+  }
+
+  .app.view-assistant > .cmd {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: var(--tabbar);
+    left: 0;
+    z-index: 8;
+    display: flex;
+    /* Not the 100% height of the desktop column, or it would cover the tab bar. */
+    height: auto;
+    border-left: 0;
+  }
+
+  /* ---- The tab bar (the left bar, turned on its side) ---- */
+
+  .rail {
+    height: var(--tabbar);
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    gap: 0;
+    padding: 0 4px env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid #1c2028;
+    border-right: 0;
+  }
+
+  .rail-logo,
+  .rail-gap {
+    display: none;
+  }
+
+  .rail-btn,
+  .rail-me {
+    flex: 1;
+    max-width: 92px;
+    height: 56px;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 14px;
+    color: var(--text-muted);
+  }
+
+  .rail-btn:hover,
+  .rail-btn.is-on {
+    background: transparent;
+  }
+
+  /* The selected tab: a pill behind its icon, like Android's tab bars. */
+  .rail-btn svg {
+    width: 52px;
+    height: 28px;
+    padding: 3px 14px;
+    border-radius: 14px;
+    transition: background 0.15s;
+  }
+
+  .rail-btn.is-on svg {
+    background: #1d2635;
+  }
+
+  .rail-btn.is-on {
+    color: var(--accent-soft);
+  }
+
+  .rail-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .rail-badge {
+    top: 4px;
+    right: calc(50% - 26px);
+    box-shadow: 0 0 0 2px var(--bg-app);
+  }
+
+  .rail-me .avatar {
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 10px !important;
+  }
+
+  .rail-dot {
+    top: 26px;
+    right: calc(50% - 17px);
+    bottom: auto;
+    width: 10px;
+    height: 10px;
+  }
+
+  /* The profile menu opens above the tab bar, across the screen. */
+  .rail-menu {
+    position: fixed;
+    right: 8px;
+    bottom: calc(var(--tabbar) + 8px);
+    left: 8px;
+    width: auto;
+  }
+
+  .rail-menu button {
+    padding: 12px 10px;
+    font-size: 15px;
+  }
+
+  /* ---- Chat list ---- */
+
+  .chat-list {
+    border-right: 0;
+  }
+
+  .list-head {
+    padding: 12px 12px 8px 16px;
+  }
+
+  /* The filters scroll sideways in one line instead of wrapping. */
+  .chat-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .chat-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chat-row {
+    padding: 10px;
+  }
+
+  /* No chat stays highlighted: the open one is on its own screen. */
+  .chat-row.is-selected {
+    background: transparent;
+  }
+
+  /* 16px or more, or iPhones zoom in when a field gets focus. */
+  .chat-search-box input,
+  .thread-search input,
+  .composer-input,
+  .cmd-pill textarea,
+  .modal input,
+  .status-panel input,
+  .lock-gate input {
+    font-size: 16px;
+  }
+
+  /* ---- Open chat ---- */
+
+  .chat-thread {
+    --gutter: 8px;
+  }
+
+  .chat-thread-head {
+    height: 58px;
+    gap: 2px;
+    padding: 0 4px;
+  }
+
+  .thread-back {
+    display: grid;
+    flex: none;
+  }
+
+  .thread-identity {
+    gap: 10px;
+    padding: 4px 6px 4px 2px;
+  }
+
+  /* Search is also in the ⋮ menu; the header keeps the calls and the menu, like WhatsApp. */
+  .thread-actions-gap,
+  .thread-search-btn {
+    display: none;
+  }
+
+  .thread-menu {
+    right: 6px;
+    width: min(280px, calc(100vw - 12px));
+    max-height: calc(100% - 80px);
+  }
+
+  .bubble {
+    max-width: 85%;
+  }
+
+  /* A long press opens the message menu, so it must not select the text or pop the phone's own menu. */
+  .bubble {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .composer-area {
+    padding: 4px var(--gutter) calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .attach-menu {
+    right: var(--gutter);
+    min-width: 0;
+  }
+
+  .emoji-pop {
+    right: var(--gutter);
+    left: var(--gutter);
+    grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  }
+
+  /* The message menu becomes a sheet at the bottom of the screen. */
+  .msg-menu {
+    top: auto !important;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    left: 8px !important;
+    min-width: 0;
+  }
+
+  .msg-menu > button {
+    padding: 12px;
+    border-radius: 10px;
+    background: transparent;
+    font-size: 15px;
+  }
+
+  .msg-menu > button:active {
+    background: #2a2f3a;
+  }
+
+  .msg-menu .quick-reacts {
+    justify-content: space-around;
+  }
+
+  /* ---- Windows: new chat, lock, status ---- */
+
+  .modal,
+  .status-panel {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    z-index: 30;
+    width: auto;
+    max-height: calc(100% - var(--tabbar) - 24px);
+  }
+
+  /* ---- Assistente ---- */
+
+  .cmd-head {
+    height: 58px;
+  }
+
+  /* ---- Online demo bar: one line ("Demo", the code, PT / EN); the tabs show the Assistente ---- */
+
+  .demo-banner {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .demo-banner > span:not(.lang-switch) {
+    display: none;
+  }
+}

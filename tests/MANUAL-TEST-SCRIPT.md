@@ -311,7 +311,15 @@ These commands are typed in the **Assistente** box ("Pergunta ou ação...").
 ## 14. Look and size
 
 - [ ] **14.1** Shrink the browser window to **phone width** (~400 px), or use F12 → the phone icon.
-  **Expect:** you can still read and use the list, the chat and the Assistente. No horizontal scrolling, and nothing hidden for good.
+  **Expect:** one screen at a time, like WhatsApp on a phone: the chat list with a tab bar at the bottom (Conversas, Status, Assistente, Travar, Perfil). No horizontal scrolling.
+- [ ] **14.1a** On a real phone (or F12 → phone icon), tap a chat, then **←**, then the phone's own **back** button.
+  **Expect:** the chat opens full screen without the tab bar; ← goes back to the list; the phone's back button also goes back inside the app instead of leaving the page.
+- [ ] **14.1b** Tap **Assistente** in the tab bar, ask “manda oi pra Ana”, confirm, then tap **Ver Ana**, then **←**.
+  **Expect:** Ana's chat opens, and ← goes back to the Assistente (where you came from).
+- [ ] **14.1c** In a chat on the phone, **press and hold** a message.
+  **Expect:** the reactions and the message menu open at the bottom of the screen; the text doesn't get selected.
+- [ ] **14.1d** Make the window **tablet** size (~800–1100 px).
+  **Expect:** the list and the chat side by side; the Assistente opens over the right side and closes with ×.
 - [ ] **14.2** Zoom to **150%** (Ctrl +).
   **Expect:** everything still fits and is usable.
 - [ ] **14.3** Use only the keyboard (Tab, Enter, Esc) to open a chat and send a message.

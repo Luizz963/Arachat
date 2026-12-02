@@ -170,6 +170,11 @@
   outline-offset: 2px;
 }
 
+/* The word under each icon: only in the phone's tab bar (phone.css). */
+.rail-label {
+  display: none;
+}
+
 .rail-badge {
   position: absolute;
   top: 2px;
@@ -629,12 +634,4 @@
   }
 }
 
-@media (max-width: 1100px) {
-  .app {
-    grid-template-columns: minmax(0, 1fr) 290px;
-  }
-
-  .chat {
-    grid-template-columns: 64px 290px minmax(0, 1fr);
-  }
-}
+/* Tablets and phones: src/styles/phone.css. */

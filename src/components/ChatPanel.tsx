@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { colorFor, initialsOf } from '../format'
 import {
   AttachIcon,
+  BackIcon,
   CloseIcon,
   ContactCardIcon,
   DotsIcon,
@@ -100,6 +101,8 @@ export function ChatPanel() {
     placeCall,
     groupAction,
     sendTyping,
+    phoneView,
+    phoneBack,
   } = useStore()
   const [query, setQuery] = useState('')
   const [draft, setDraft] = useState('')
@@ -216,7 +219,8 @@ export function ChatPanel() {
       return
     }
     if (!threadQuery && !jumpId) node.scrollTop = node.scrollHeight
-  }, [newestId, thread.length, activeContactId, threadQuery, active?.typing])
+    // phoneView: on a phone the chat was hidden while the list showed, so it needs scrolling down again.
+  }, [newestId, thread.length, activeContactId, threadQuery, active?.typing, phoneView])
 
   const draftContact = useRef<string | null>(null)
   useEffect(() => {
@@ -837,6 +841,10 @@ export function ChatPanel() {
         ) : active ? (
           <>
             <header className="chat-thread-head">
+              {/* Only on phones (phone.css): back to the chat list or the Assistente. */}
+              <button type="button" className="icon-btn thread-back" aria-label={t('Voltar')} title={t('Voltar')} onClick={phoneBack}>
+                <BackIcon />
+              </button>
               <button type="button" className="thread-identity" onClick={() => void openInfo()}>
                 <Avatar contact={{ ...active, photo: photos[active.id] }} size={40} />
                 <div className="chat-thread-meta">
@@ -876,7 +884,7 @@ export function ChatPanel() {
                 <span className="thread-actions-gap" aria-hidden="true" />
                 <button
                   type="button"
-                  className={`icon-btn ${searchOpen ? 'is-on' : ''}`}
+                  className={`icon-btn thread-search-btn ${searchOpen ? 'is-on' : ''}`}
                   aria-label={t('Pesquisar na conversa')}
                   title={t('Pesquisar na conversa')}
                   aria-pressed={searchOpen}
