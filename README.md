@@ -9,7 +9,7 @@ A real-time messaging app with a built-in assistant: type what you want in plain
 
 Sign in with any phone number (the code appears on screen, nothing is sent), then type `send hi to Ana` in the **Assistant** panel. The chats are invented and everything runs in your browser. The demo opens in your browser's language; switch between English and Portuguese with the **PT / EN** buttons.
 
-![The assistant sends "oi" to Ana after a confirmation, and Ana replies](docs/assistant.gif)
+![The assistant sends "hi" to Ana after a confirmation, and Ana replies](docs/assistant.gif)
 
 ---
 
@@ -18,6 +18,7 @@ Sign in with any phone number (the code appears on screen, nothing is sent), the
 - **Assistant that understands English and Portuguese, without AI:** local parsers for each language. The Portuguese one handles formal and informal verb forms and names with or without accents; the English one keeps the message word for word (*"tell Pedro that Ana arrived"* goes to Pedro). An AI model (Gemini, Ollama or any OpenAI-compatible API) is optional, only for requests the parsers don't understand.
 - **Works on phones:** on a small screen it becomes a phone app, like WhatsApp on a phone: one screen at a time, a tab bar at the bottom, a ← back button that matches the phone's own back button, and a long press for the message menu. On tablets the Assistant slides over the chat.
 - **Two languages, everywhere:** every screen, the assistant's answers, the server's messages and even the demo chats come in English or Portuguese. Each text is written once in Portuguese and looked up in an English catalog (the gettext approach), and a test fails if any text is missing its translation.
+- **Looks like a real messenger:** a dark theme with blue accents, inspired by WhatsApp Web and Telegram: a slim side bar, filter pills, bubbles grouped by sender with the time inside, one date pill per day and a floating message box. Fofa, the spider mascot, hangs on empty screens, types while the assistant thinks and shakes at a wrong PIN.
 - **Safe by design:** every action that sends, deletes, forwards or blocks opens a confirmation that names who is affected. Actions that can't be undone get a red button.
 - **Real-time:** Socket.IO pushes new messages, ticks (✓ sent, ✓✓ delivered, blue read) and "digitando..." as they happen.
 - **Optimistic sending:** a message shows up at once with a 🕓, then turns into ✓ when the server confirms. If sending fails, the text goes back into the message box, and a failed message is never sent twice after reconnecting.
@@ -30,9 +31,13 @@ Sign in with any phone number (the code appears on screen, nothing is sent), the
 
 ![The four sign-in screens](docs/sign-in.png)
 
-**The app:** chat list, conversation and the Assistente panel.
+**The app:** chat list, conversation and the Assistant panel.
 
 ![The Arachat app with a conversation open](docs/app.png)
+
+**On a phone:** the chat list, a conversation, and the Assistant asking before it sends.
+
+![Arachat on a phone: chat list, conversation and Assistant](docs/phone.png)
 
 ---
 
@@ -191,11 +196,14 @@ src/
   layout.ts            Phone or not, and which screen a phone shows
   messages.ts          Message list updates (pending 🕓, ticks)
   session.ts           Who signed in on this browser
+  Spider.tsx           Fofa the spider and its animations
   components/
     Login.tsx          Sign-in screens
+    NavRail.tsx        Side bar on a computer, tab bar on a phone
     ChatPanel.tsx      Chat list and conversation
     CommandChat.tsx    Assistant panel and bulk send
     ...                Message bubble, menus, info panel, status, settings
+  styles/              Layout, conversation, Assistant and phone styles
 tests/                 Automated tests + manual test script
 docs/                  Images for this README
 ```
@@ -217,6 +225,6 @@ docs/                  Images for this README
 |---|---|
 | `EADDRINUSE` / port 3001 in use | Another server is running. Stop it with **Ctrl+C**, or close the old terminal. |
 | `--use-system-ca` is not a valid option | Update Node.js to 22.15 or newer. |
-| "Sem modelo configurado" | The AI isn't set up. Click the **IA** button in the Assistente panel (see [Configuration](#configuration)), or ignore it: local commands still work. |
+| "No model set up" ("Sem modelo configurado") | The AI isn't set up. Click the **AI** button in the Assistant panel (see [Configuration](#configuration)), or ignore it: local commands still work. |
 
 `.env` holds your API key and is excluded by `.gitignore`. **Never commit it.**
