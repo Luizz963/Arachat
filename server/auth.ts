@@ -3,6 +3,7 @@
 // There is no SMS service yet, so the code is handed back to the app to show on screen (and the
 // real server prints it in its terminal). When SMS arrives, `requestCode` sends it instead and
 // stops returning it. No Node-only code here: the online demo runs this in the browser too.
+import { t } from './i18n.ts'
 import { normalizePhone } from './phone.ts'
 
 const CODE_TTL_MS = 10 * 60_000
@@ -27,18 +28,18 @@ export function requestCode(country: string, phone: string, now = Date.now()) {
 /** Checks the code. Each number gets a few tries, then has to ask for a new code. */
 export function verifyCode(phone: string, code: string, now = Date.now()) {
   const entry = pending.get(phone)
-  if (!entry) throw new Error('Peça um código novo')
+  if (!entry) throw new Error(t('Peça um código novo'))
   if (now > entry.expires) {
     pending.delete(phone)
-    throw new Error('O código venceu. Peça um novo')
+    throw new Error(t('O código venceu. Peça um novo'))
   }
   if (code.replace(/\D/g, '') !== entry.code) {
     entry.tries += 1
     if (entry.tries >= MAX_TRIES) {
       pending.delete(phone)
-      throw new Error('Muitas tentativas. Peça um código novo')
+      throw new Error(t('Muitas tentativas. Peça um código novo'))
     }
-    throw new Error('Código errado. Confira e tente de novo')
+    throw new Error(t('Código errado. Confira e tente de novo'))
   }
   pending.delete(phone)
   return { phone }

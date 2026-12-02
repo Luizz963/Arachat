@@ -294,6 +294,39 @@
   background: #2a2f3a;
 }
 
+/* Language row under "Sair": its buttons are small pills, not full-width menu items. */
+.rail-menu-lang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 10px 10px 6px;
+  border-top: 1px solid #2a2f3a;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.rail-menu .lang-switch button {
+  width: auto;
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.rail-menu .lang-switch button:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+.rail-menu .lang-switch button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 /* ---- Chat list ---- */
 
 .chat-list {

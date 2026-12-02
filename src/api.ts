@@ -1,14 +1,17 @@
 import { io, type Socket } from 'socket.io-client'
+import { language, t } from './i18n'
 
 /** The online demo (`--mode demo`): invented chats running inside the page, no server needed. */
 export const DEMO = import.meta.env.MODE === 'demo'
 
 // The demo code is only loaded (and only bundled) in demo mode.
 export const socket: Socket = DEMO
-  ? (await import('./demo/socket')).createDemoSocket()
+  ? (await import('./demo/socket')).createDemoSocket(language())
   : io('http://127.0.0.1:3001', {
       transports: ['websocket', 'polling'],
       autoConnect: true,
+      // The server answers (and fills its test chats) in the app's language.
+      auth: { lang: language() },
     })
 
 type Reply = { ok?: boolean; error?: string }
@@ -26,7 +29,7 @@ export function request<T extends object = Reply>(event: string, payload?: unkno
       }
       resolve({
         ok: false,
-        error: socket.connected ? 'O servidor demorou demais para responder' : 'Sem conexão com o servidor',
+        error: socket.connected ? t('O servidor demorou demais para responder') : t('Sem conexão com o servidor'),
       } as T & Reply)
     }
     if (payload === undefined) socket.timeout(timeoutMs).emit(event, done)
@@ -43,6 +46,6 @@ export const SEND_TIMEOUT_MS = 20_000
  * sent it again, so the message would arrive twice.
  */
 export function requestNow<T extends object = Reply>(event: string, payload: unknown, timeoutMs = SEND_TIMEOUT_MS) {
-  if (!socket.connected) return Promise.resolve({ ok: false, error: 'Sem conexão com o servidor' } as T & Reply)
+  if (!socket.connected) return Promise.resolve({ ok: false, error: t('Sem conexão com o servidor') } as T & Reply)
   return request<T>(event, payload, timeoutMs)
 }

@@ -1,4 +1,5 @@
 import { formatTime } from '../format'
+import { t } from '../i18n'
 import { MutedIcon, PinIcon } from '../icons'
 import { previewOf } from '../messageText'
 import type { ChatMessage, Contact } from '../types'
@@ -41,21 +42,21 @@ export function ChatRow({
             <span>
               {last?.fromMe ? <Ticks status={last.status} /> : null}
               {author ? <b>{author}</b> : null}
-              {last ? previewOf(last.text, last.kind) : contact.phone || 'Toque para conversar'}
+              {last ? previewOf(last.text, last.kind) : contact.phone || t('Toque para conversar')}
             </span>
           )}
           <span className="chat-row-marks">
             {contact.muted ? (
-              <span className="chat-row-mark" role="img" aria-label="Silenciada" title="Silenciada">
+              <span className="chat-row-mark" role="img" aria-label={t('Silenciada')} title={t('Silenciada')}>
                 <MutedIcon size={15} />
               </span>
             ) : null}
             {contact.pinned ? (
-              <span className="chat-row-mark" role="img" aria-label="Fixada" title="Fixada">
+              <span className="chat-row-mark" role="img" aria-label={t('Fixada')} title={t('Fixada')}>
                 <PinIcon size={15} />
               </span>
             ) : null}
-            {unread > 0 ? <b className="unread-badge" aria-label={`${unread} não lidas`}>{unread}</b> : null}
+            {unread > 0 ? <b className="unread-badge" aria-label={t('{count} não lidas', { count: unread })}>{unread}</b> : null}
           </span>
         </span>
       </span>

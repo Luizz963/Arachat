@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../i18n'
 import type { Poll } from '../types'
 
 type Props = {
@@ -21,7 +22,7 @@ function withMyVote(poll: Poll, optionIds: number[]): Poll {
         ...option,
         mine,
         votes: option.votes + (mine ? 1 : -1),
-        voters: mine ? [...option.voters, 'Você'] : option.voters.filter((name) => name !== 'Você'),
+        voters: mine ? [...option.voters, t('Você')] : option.voters.filter((name) => name !== t('Você')),
       }
     }),
   }
@@ -52,7 +53,7 @@ export function PollBubble({ poll, onVote }: Props) {
     try {
       await onVote(next)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Não deu para votar')
+      setError(caught instanceof Error ? caught.message : t('Não deu para votar'))
     } finally {
       setPending(null)
       setBusy(false)
@@ -61,12 +62,12 @@ export function PollBubble({ poll, onVote }: Props) {
 
   return (
     <div className={`poll ${busy ? 'is-busy' : ''}`}>
-      <strong className="poll-title">{shown.name || 'Enquete'}</strong>
+      <strong className="poll-title">{shown.name || t('Enquete')}</strong>
       <span className="poll-hint">
         <span className="poll-hint-icon" aria-hidden="true">
           {shown.multi ? '☑' : '◉'}
         </span>
-        {shown.multi ? 'Selecione uma ou mais opções' : 'Selecione uma opção'}
+        {shown.multi ? t('Selecione uma ou mais opções') : t('Selecione uma opção')}
       </span>
       <div className="poll-options" role={shown.multi ? 'group' : 'radiogroup'} aria-label={shown.name}>
         {shown.options.map((option) => (
@@ -107,7 +108,7 @@ export function PollBubble({ poll, onVote }: Props) {
           setShowVotes((open) => !open)
         }}
       >
-        {!shown.voters ? 'Nenhum voto ainda' : showVotes ? 'Ocultar votos' : 'Ver votos'}
+        {!shown.voters ? t('Nenhum voto ainda') : showVotes ? t('Ocultar votos') : t('Ver votos')}
       </button>
       {showVotes && shown.voters ? (
         <div className="poll-details">
@@ -116,7 +117,7 @@ export function PollBubble({ poll, onVote }: Props) {
               <div className="poll-detail-head">
                 <span>{option.name}</span>
                 <span>
-                  {option.votes} {option.votes === 1 ? 'voto' : 'votos'}
+                  {option.votes === 1 ? t('{count} voto', { count: option.votes }) : t('{count} votos', { count: option.votes })}
                 </span>
               </div>
               {option.voters.length ? (
@@ -126,12 +127,12 @@ export function PollBubble({ poll, onVote }: Props) {
                   ))}
                 </ul>
               ) : (
-                <span className="poll-detail-empty">Ninguém</span>
+                <span className="poll-detail-empty">{t('Ninguém')}</span>
               )}
             </div>
           ))}
           <span className="poll-detail-total">
-            {shown.voters} {shown.voters === 1 ? 'pessoa votou' : 'pessoas votaram'}
+            {shown.voters === 1 ? t('{count} pessoa votou', { count: shown.voters }) : t('{count} pessoas votaram', { count: shown.voters })}
           </span>
         </div>
       ) : null}

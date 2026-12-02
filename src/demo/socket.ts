@@ -1,6 +1,8 @@
 import type { Socket } from 'socket.io-client'
-import { startChats } from '../../server/chats.ts'
+import { setChatLanguage, startChats } from '../../server/chats.ts'
 import { forwardChatEvents, registerChatHandlers, type ClientSocket } from '../../server/handlers.ts'
+import type { Lang } from '../../server/i18n.ts'
+import { t } from '../i18n'
 
 /**
  * Demo mode (the GitHub Pages site): the chat server runs inside the page.
@@ -18,7 +20,6 @@ type Ack = (response: unknown) => void
 const LATENCY_MS = 30
 
 const AI_OFF = { provider: 'off', model: '', baseUrl: '', hasKey: false, keyHint: '', ready: false }
-const AI_OFF_NOTE = 'Na demonstração online a IA fica desligada. Rode o Arachat no seu computador para usar Gemini, Ollama ou outro serviço.'
 
 /** What the network does to data: a deep copy, so the page and the "server" never share objects. */
 function wire<T>(value: T): T {
@@ -106,16 +107,19 @@ class DemoSocket {
   }
 }
 
-export function createDemoSocket() {
+export function createDemoSocket(lang: Lang) {
+  // Before the chats start, so the invented people talk in the visitor's language.
+  setChatLanguage(lang)
   const socket = new DemoSocket()
+  const aiOffNote = t('Na demonstração online a IA fica desligada. Rode o Arachat no seu computador para usar Gemini, Ollama ou outro serviço.')
   registerChatHandlers(socket.server)
   forwardChatEvents((event, data) => socket.deliver(event, data))
 
   // The AI needs a key and a server, so the demo answers as "Sem IA".
-  socket.server.on('decide', (_context: unknown, ack?: Ack) => ack?.({ ok: false, missing: true, error: 'Sem modelo configurado' }))
+  socket.server.on('decide', (_context: unknown, ack?: Ack) => ack?.({ ok: false, missing: true, error: t('Sem modelo configurado') }))
   socket.server.on('ai-settings:get', (ack?: Ack) => ack?.({ ok: true, settings: AI_OFF }))
-  socket.server.on('ai-settings:save', (_input: unknown, ack?: Ack) => ack?.({ ok: false, error: AI_OFF_NOTE }))
-  socket.server.on('ai-settings:test', (_input: unknown, ack?: Ack) => ack?.({ ok: false, error: AI_OFF_NOTE }))
+  socket.server.on('ai-settings:save', (_input: unknown, ack?: Ack) => ack?.({ ok: false, error: aiOffNote }))
+  socket.server.on('ai-settings:test', (_input: unknown, ack?: Ack) => ack?.({ ok: false, error: aiOffNote }))
 
   socket.connect()
   void startChats()

@@ -1,10 +1,11 @@
 import type { ChatMessage } from '../types'
+import { t } from '../i18n'
 
 const LABELS: Record<ChatMessage['status'], string> = {
-  pending: 'Enviando',
-  sent: 'Enviada',
-  delivered: 'Entregue',
-  read: 'Lida',
+  pending: t('Enviando'),
+  sent: t('Enviada'),
+  delivered: t('Entregue'),
+  read: t('Lida'),
 }
 
 /**

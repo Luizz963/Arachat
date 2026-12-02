@@ -34,7 +34,9 @@ export function renderTemplate(template: string, contact: Pick<Contact, 'name'>)
   const firstName = contact.name.split(' ')[0] ?? contact.name
   return template
     .replaceAll('{nome_completo}', contact.name)
+    .replaceAll('{full_name}', contact.name)
     .replaceAll('{nome}', firstName)
+    .replaceAll('{name}', firstName)
 }
 
 /** UTF-8 text as base64, in Node and in the browser alike (Buffer only exists in Node). */

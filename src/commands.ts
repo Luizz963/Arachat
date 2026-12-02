@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import type { CommandAction } from './types'
 import type { Contact } from './types'
 
@@ -42,7 +43,7 @@ export type ParsedCommand = {
   thenReply?: string
 }
 
-function escapeRegExp(value: string) {
+export function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
@@ -50,7 +51,7 @@ function escapeRegExp(value: string) {
 // never match with \b. These helpers use Unicode-aware boundaries instead.
 const LETTER = '[\\p{L}\\p{N}_]'
 const START = `(?<!${LETTER})`
-const END = `(?!${LETTER})`
+export const END = `(?!${LETTER})`
 
 /** Lowercase and strip accents, keeping the exact same string length so match indexes line up with the original. */
 export function fold(value: string) {
@@ -65,11 +66,11 @@ export function fold(value: string) {
 }
 
 /** Regex for whole words (already folded/escaped source), with Unicode-aware boundaries. */
-function words(source: string, flags = '') {
+export function words(source: string, flags = '') {
   return new RegExp(`${START}(?:${source})${END}`, `${flags}u`)
 }
 
-function nameForms(contact: Contact) {
+export function nameForms(contact: Contact) {
   const full = fold(contact.name.trim())
   const first = full.split(/\s+/)[0] ?? ''
   const forms: string[] = []
@@ -78,7 +79,7 @@ function nameForms(contact: Contact) {
   return forms
 }
 
-function byNameLength(contacts: Contact[]) {
+export function byNameLength(contacts: Contact[]) {
   return [...contacts].sort((a, b) => b.name.length - a.name.length)
 }
 
@@ -121,7 +122,7 @@ export function mentionedContacts(input: string, contacts: Contact[]) {
 }
 
 /** Edits a string through its folded copy, so regexes can be accent-insensitive while the cut text keeps its accents. */
-function cutter(input: string) {
+export function cutter(input: string) {
   let raw = input
   let low = fold(input)
   return {
@@ -150,7 +151,7 @@ const FILLERS = [
   words('que'),
 ]
 
-function tidy(text: string) {
+export function tidy(text: string) {
   return text.replace(/\s+/g, ' ').replace(/^[\s,;:-]+|[\s,;:-]+$/g, '').trim()
 }
 
@@ -264,9 +265,9 @@ export function looseContacts(input: string, contacts: Contact[]) {
 
 // Every form of the verb: manda, mande, mandar, envia, envie, enviar…
 const SEND_VERB = '(?:mand|envi)\\p{L}*'
-const PHONE = /(?:(?<![\p{L}\p{N}_])(?:pra|pro|para|p\/)\s+)?\+?\d[\d\s()-]{7,}\d/u
+export const PHONE = /(?:(?<![\p{L}\p{N}_])(?:pra|pro|para|p\/)\s+)?\+?\d[\d\s()-]{7,}\d/u
 
-function phoneIn(input: string) {
+export function phoneIn(input: string) {
   const match = input.match(/(?:\+?55\s*)?(?:\(?\d{2}\)?[\s-]*)?\d{4,5}[\s-]?\d{4}/)
   if (!match) return ''
   const digits = match[0].replace(/\D/g, '')
@@ -389,7 +390,7 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       assist: 'group-rename',
       detail,
       contactIds: groupsNamed(target, contacts).map((group) => group.id),
-      label: detail ? `Nome: ${detail}` : 'Mudar o nome',
+      label: detail ? t('Nome: {name}', { name: detail }) : t('Mudar o nome'),
     }
   }
   // "cria um grupo Viagem com a Ana e o Pedro": name between "grupo" and "com", members after "com".
@@ -405,7 +406,7 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       assist: 'group-create',
       detail: name,
       contactIds: members.map((contact) => contact.id),
-      label: name ? `Criar grupo: ${name}` : 'Criar grupo',
+      label: name ? t('Criar grupo: {name}', { name }) : t('Criar grupo'),
     }
   }
   if (/\b(descricao do grupo|muda a descricao)\b/.test(text)) {
@@ -420,7 +421,7 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       assist: 'group-description',
       detail,
       contactIds: groupsNamed(target, contacts).map((group) => group.id),
-      label: detail ? `Descrição: ${detail}` : 'Descrição do grupo',
+      label: detail ? t('Descrição: {text}', { text: detail }) : t('Descrição do grupo'),
     }
   }
 
@@ -435,28 +436,28 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       contactIds: who.map((contact) => contact.id),
       detail: who.length ? '' : leftover,
       thenReply: detail,
-      label: detail ? `Abrir e responder: ${detail}` : 'Abrir e responder',
+      label: detail ? t('Abrir e responder: {text}', { text: detail }) : t('Abrir e responder'),
     }
   }
   if (/\b(abre|abrir) essa\b/i.test(text)) {
-    return { type: 'text', assist: 'focus-open', contactIds: [], label: 'Abrir essa' }
+    return { type: 'text', assist: 'focus-open', contactIds: [], label: t('Abrir essa') }
   }
   if (/\bresponde nessa\b/i.test(text)) {
     const detail = original.replace(/^.*\brespond\p{L}* nessa(?![\p{L}\p{N}_])\s*/iu, '').replace(/^que\s+/i, '').trim()
-    return { type: 'reply', assist: 'focus-reply', detail, contactIds: [], label: detail ? `Responder: ${detail}` : 'Responder nessa' }
+    return { type: 'reply', assist: 'focus-reply', detail, contactIds: [], label: detail ? t('Responder: {text}', { text: detail }) : t('Responder nessa') }
   }
   if (/\b(o que voc[eê] faz|o que voc[eê] sabe|quais comandos|lista de comandos|\bajuda\b)\b/i.test(text)) {
-    return { type: 'text', assist: 'help', contactIds: [], label: 'O que eu faço' }
+    return { type: 'text', assist: 'help', contactIds: [], label: t('O que eu faço') }
   }
   if (/\b(quem postou status|mostra os status|ver status|status de quem)\b/i.test(text)) {
-    return { type: 'text', assist: 'statuses', contactIds: [], label: 'Status' }
+    return { type: 'text', assist: 'statuses', contactIds: [], label: t('Status') }
   }
   if (/\b(posta um status|posta status|publica status|publicar status|meu status)\b/i.test(text)) {
     const detail = textAfter(original, /\b((?:posta|poste|publica|publique|publicar) (?:um )?status|meu status)\b/i)
-    return { type: 'text', assist: 'status-post', detail, contactIds: [], label: detail ? `Status: ${detail}` : 'Publicar status' }
+    return { type: 'text', assist: 'status-post', detail, contactIds: [], label: detail ? t('Status: {text}', { text: detail }) : t('Publicar status') }
   }
   if (/\b(sai do grupo|sair do grupo)\b/i.test(text)) {
-    return { type: 'text', assist: 'group-leave', contactIds: groupsNamed(original, contacts).map((group) => group.id), label: 'Sair do grupo' }
+    return { type: 'text', assist: 'group-leave', contactIds: groupsNamed(original, contacts).map((group) => group.id), label: t('Sair do grupo') }
   }
   if (/\b(promove\w*|tornar admin|vira admin|torna admin)\b/i.test(text)) {
     const { person, contactIds } = memberCommand(original, contacts, loose)
@@ -465,7 +466,7 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       assist: 'group-promote',
       contactIds,
       detail: person?.id || '',
-      label: person ? `Promover ${person.name}` : 'Promover a admin',
+      label: person ? t('Promover {name}', { name: person.name }) : t('Promover a admin'),
     }
   }
   if (/\b(rebaixa\w*|tira de admin|remover admin|remove admin)\b/i.test(text)) {
@@ -475,7 +476,7 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       assist: 'group-demote',
       contactIds,
       detail: person?.id || '',
-      label: person ? `Rebaixar ${person.name}` : 'Rebaixar admin',
+      label: person ? t('Rebaixar {name}', { name: person.name }) : t('Rebaixar admin'),
     }
   }
   if (/\b(remove|tira)\b/i.test(text) && /\bgrupo\b/i.test(text) && !/favorit|estrela/.test(text)) {
@@ -485,32 +486,32 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       assist: 'group-remove',
       contactIds,
       detail: person?.id || '',
-      label: person ? `Remover ${person.name}` : 'Remover do grupo',
+      label: person ? t('Remover {name}', { name: person.name }) : t('Remover do grupo'),
     }
   }
   if (/\b(foto do grupo|muda a foto|troca a foto)\b/i.test(text)) {
-    return { type: 'text', assist: 'group-picture', contactIds: groupsNamed(original, contacts).map((group) => group.id), label: 'Foto do grupo' }
+    return { type: 'text', assist: 'group-picture', contactIds: groupsNamed(original, contacts).map((group) => group.id), label: t('Foto do grupo') }
   }
   if (/\b(marca\b.*\bcomo lida|marcar como lida|marca lida|j[aá] li)\b/i.test(text)) {
-    return { ...base, type: 'text', assist: 'mark-read', contactIds: loose.map((contact) => contact.id), label: 'Marcar como lida' }
+    return { ...base, type: 'text', assist: 'mark-read', contactIds: loose.map((contact) => contact.id), label: t('Marcar como lida') }
   }
   if (/\b(fala com|abre o n[uú]mero|conversa com)\b/i.test(text)) {
     const phone = phoneIn(original)
     if (phone) {
       const detail = messageParts(original, 'fala com|abre o numero|conversa com', [], [PHONE]).text
-      return { type: 'text', phone, detail, contactIds: [], label: `Falar com +${phone}` }
+      return { type: 'text', phone, detail, contactIds: [], label: t('Falar com +{phone}', { phone }) }
     }
     const who = loose
     if (who.length) {
-      return { type: 'text', assist: 'open', contactIds: who.map((contact) => contact.id), label: `Abrir ${who[0]!.name}` }
+      return { type: 'text', assist: 'open', contactIds: who.map((contact) => contact.id), label: t('Abrir {name}', { name: who[0]!.name }) }
     }
   }
   if (/\b(trava o app|travar o app|trava o arachat|cadeado do app)\b/i.test(text)) {
     const pin = original.match(/\b(\d{4})\b/)?.[1] || ''
-    return { type: 'text', assist: 'lock-app', detail: pin, contactIds: [], label: 'Travar o app' }
+    return { type: 'text', assist: 'lock-app', detail: pin, contactIds: [], label: t('Travar o app') }
   }
   if (/\b(sair do arachat|sair da conta|desconecta\w*|logout)\b/i.test(text)) {
-    return { type: 'text', assist: 'logout', contactIds: [], label: 'Sair da conta' }
+    return { type: 'text', assist: 'logout', contactIds: [], label: t('Sair da conta') }
   }
   if (/\b(o que ficou pendente|pend[eê]ncias|o que combinamos)\b/i.test(text)) {
     const who = peopleAsked(original, contacts)
@@ -520,7 +521,7 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       assist: 'pending',
       contactIds: who.map((contact) => contact.id),
       detail: hint,
-      label: who[0] ? `Pendências de ${who[0].name}` : 'Pendências',
+      label: who[0] ? t('Pendências de {name}', { name: who[0].name }) : t('Pendências'),
     }
   }
   if (/\b(sugere uma resposta|sugere resposta|sugerir resposta)\b/i.test(text)) {
@@ -531,7 +532,7 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       assist: 'suggest',
       contactIds: who.map((contact) => contact.id),
       detail: hint,
-      label: who[0] ? `Sugestão para ${who[0].name}` : 'Sugestão de resposta',
+      label: who[0] ? t('Sugestão para {name}', { name: who[0].name }) : t('Sugestão de resposta'),
     }
   }
 
@@ -543,27 +544,27 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       assist: 'summary',
       contactIds: who.map((contact) => contact.id),
       detail: hint,
-      label: who[0] ? `Resumo de ${who[0].name}` : 'Resumo da conversa',
+      label: who[0] ? t('Resumo de {name}', { name: who[0].name }) : t('Resumo da conversa'),
     }
   }
   if (/n[aã]o lidas/i.test(text) && !/\bmarca/.test(text)) {
-    return { type: 'text', assist: 'unread', contactIds: [], label: 'Não lidas' }
+    return { type: 'text', assist: 'unread', contactIds: [], label: t('Não lidas') }
   }
   if (/\bquem me mandou\b/i.test(text) && /\b(áudio|audio)\b/i.test(text)) {
-    return { type: 'text', assist: 'audio-today', contactIds: [], label: 'Áudios de hoje' }
+    return { type: 'text', assist: 'audio-today', contactIds: [], label: t('Áudios de hoje') }
   }
   if (/\b(o que chegou hoje|chegou hoje|mensagens de hoje)\b/i.test(text)) {
-    return { type: 'text', assist: 'today', contactIds: [], label: 'O que chegou hoje' }
+    return { type: 'text', assist: 'today', contactIds: [], label: t('O que chegou hoje') }
   }
   if (/\b(cad[eê]|onde est[aá]|procura|achar|busca)\b/i.test(text)) {
     const detail = searchTerms(original, 'cade|onde esta|procur\\p{L}*|achar|acha|busc\\p{L}*|encontr\\p{L}*', loose)
-    return { ...base, type: 'text', assist: 'find', detail, label: detail ? `Buscar: ${detail}` : 'Buscar', contactIds: loose.map((contact) => contact.id) }
+    return { ...base, type: 'text', assist: 'find', detail, label: detail ? t('Buscar: {text}', { text: detail }) : t('Buscar'), contactIds: loose.map((contact) => contact.id) }
   }
   if (/\b(abre|abrir)\b/i.test(text) && (/\bconversa\b/i.test(text) || loose.length)) {
-    return { type: 'text', assist: 'open', contactIds: loose.map((contact) => contact.id), label: 'Abrir conversa' }
+    return { type: 'text', assist: 'open', contactIds: loose.map((contact) => contact.id), label: t('Abrir conversa') }
   }
   if (/\b(gera o link|link do grupo|link de convite)\b/i.test(text)) {
-    return { type: 'text', assist: 'group-link', contactIds: groupsNamed(original, contacts).map((group) => group.id), label: 'Link do grupo' }
+    return { type: 'text', assist: 'group-link', contactIds: groupsNamed(original, contacts).map((group) => group.id), label: t('Link do grupo') }
   }
   if (/\badiciona\b/i.test(text) && !/\bfavorit/.test(text)) {
     const { person, contactIds } = memberCommand(original, contacts, loose)
@@ -572,14 +573,14 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       assist: 'group-add',
       contactIds,
       detail: person?.id || '',
-      label: person ? `Adicionar ${person.name}` : 'Adicionar no grupo',
+      label: person ? t('Adicionar {name}', { name: person.name }) : t('Adicionar no grupo'),
     }
   }
   if (/\b(tira dos favoritos|remover dos favoritos|tira o favorito)\b/i.test(text)) {
-    return { ...base, type: 'unpin', label: 'Tirar dos favoritos' }
+    return { ...base, type: 'unpin', label: t('Tirar dos favoritos') }
   }
   if (/\bfixa a [uú]ltima\b|\bfixar a [uú]ltima\b|\bfixa a mensagem\b/i.test(text)) {
-    return { ...base, type: 'pinmsg', label: 'Fixar a última mensagem' }
+    return { ...base, type: 'pinmsg', label: t('Fixar a última mensagem') }
   }
 
   if (!/\b(silencia|dessilencia|mutar|mute|notifica|tempor|desbloque|bloque|desarquiv|arquiv|desafix|fixa|favorit|lista|responde|reage|reagir|apaga|delet|manda|envia|export|pesquis|buscar|fechar conversa|dados do|selecionar mensag|tema\b|travar|cadeado|denunci|encaminh|estrela|edita|não lida|nao lida|limpar conversa|documento|contato|enquete|figurinha|gif)/i.test(text)) {
@@ -587,33 +588,39 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
   }
 
   if (/\b(dessilencia\w*|ativar notifica\w*|unmute)\b/i.test(text)) {
-    return { ...base, type: 'unmute', label: 'Ativar notificações' }
+    return { ...base, type: 'unmute', label: t('Ativar notificações') }
   }
   if (/\b(silencia\w*|mutar|mute)\b/i.test(text)) {
     const detail = /8\s*h|8\s*hora/i.test(text) ? '8h' : /semana|7\s*dia/i.test(text) ? '1w' : 'forever'
-    const label = detail === '8h' ? 'Silenciar por 8 horas' : detail === '1w' ? 'Silenciar por 1 semana' : 'Silenciar notificações'
+    const label = detail === '8h' ? t('Silenciar por 8 horas') : detail === '1w' ? t('Silenciar por 1 semana') : t('Silenciar notificações')
     return { ...base, type: 'mute', detail, label }
   }
   if (/\b(mensagens tempor|temporárias|temporarias)\b/i.test(text)) {
     const detail = /90/.test(text) ? '7776000' : /\b7\b|7\s*dia/.test(text) ? '604800' : /24/.test(text) ? '86400' : '0'
     const label =
-      detail === '86400' ? 'Mensagens temporárias: 24 horas' : detail === '604800' ? 'Mensagens temporárias: 7 dias' : detail === '7776000' ? 'Mensagens temporárias: 90 dias' : 'Desligar mensagens temporárias'
+      detail === '86400'
+        ? t('Mensagens temporárias: 24 horas')
+        : detail === '604800'
+          ? t('Mensagens temporárias: 7 dias')
+          : detail === '7776000'
+            ? t('Mensagens temporárias: 90 dias')
+            : t('Desligar mensagens temporárias')
     return { ...base, type: 'disappearing', detail, label }
   }
-  if (/\bdesbloque\w*\b/i.test(text)) return { ...base, type: 'unblock', label: 'Desbloquear contato' }
-  if (/\bbloque\w*\b/i.test(text)) return { ...base, type: 'block', label: 'Bloquear contato' }
-  if (/\bdesarquiv\w*\b/i.test(text)) return { ...base, type: 'unarchive', label: 'Desarquivar conversa' }
-  if (/\barquiv\w*\b/i.test(text)) return { ...base, type: 'archive', label: 'Arquivar conversa' }
-  if (/\bdesafixar mensagem\b/i.test(text)) return { ...base, type: 'unpinmsg', label: 'Desafixar mensagem' }
-  if (/\bfixar mensagem\b/i.test(text)) return { ...base, type: 'pinmsg', label: 'Fixar mensagem' }
-  if (/\bdesafix\w*\b/i.test(text)) return { ...base, type: 'unpin', label: 'Desafixar conversa' }
-  if (/\b(tirar a estrela|desestrela\w*)\b/i.test(text)) return { ...base, type: 'unstar', label: 'Tirar destaque' }
-  if (/\b(estrela\w*|favoritar mensagem|destacar mensagem)\b/i.test(text)) return { ...base, type: 'star', label: 'Destacar mensagem' }
-  if (/\b(fixa\w*|favorit\w*)\b/i.test(text)) return { ...base, type: 'pin', label: 'Adicionar aos favoritos' }
+  if (/\bdesbloque\w*\b/i.test(text)) return { ...base, type: 'unblock', label: t('Desbloquear contato') }
+  if (/\bbloque\w*\b/i.test(text)) return { ...base, type: 'block', label: t('Bloquear contato') }
+  if (/\bdesarquiv\w*\b/i.test(text)) return { ...base, type: 'unarchive', label: t('Desarquivar conversa') }
+  if (/\barquiv\w*\b/i.test(text)) return { ...base, type: 'archive', label: t('Arquivar conversa') }
+  if (/\bdesafixar mensagem\b/i.test(text)) return { ...base, type: 'unpinmsg', label: t('Desafixar mensagem') }
+  if (/\bfixar mensagem\b/i.test(text)) return { ...base, type: 'pinmsg', label: t('Fixar mensagem') }
+  if (/\bdesafix\w*\b/i.test(text)) return { ...base, type: 'unpin', label: t('Desafixar conversa') }
+  if (/\b(tirar a estrela|desestrela\w*)\b/i.test(text)) return { ...base, type: 'unstar', label: t('Tirar destaque') }
+  if (/\b(estrela\w*|favoritar mensagem|destacar mensagem)\b/i.test(text)) return { ...base, type: 'star', label: t('Destacar mensagem') }
+  if (/\b(fixa\w*|favorit\w*)\b/i.test(text)) return { ...base, type: 'pin', label: t('Adicionar aos favoritos') }
   if (/\blista\b/i.test(text)) {
     const name = original.replace(/^.*\blista\b\s*/i, '').trim()
-    if (!name) return { ...base, type: 'label', detail: '', label: 'Lista' }
-    return { ...base, type: 'label', detail: name, label: `Lista ${name}` }
+    if (!name) return { ...base, type: 'label', detail: '', label: t('Lista') }
+    return { ...base, type: 'label', detail: name, label: t('Lista {name}', { name }) }
   }
   if (/\b(responde\w*)\b/i.test(text)) {
     const { text: detail, recipients } = messageParts(original, 'respond\\p{L}*', contacts)
@@ -621,34 +628,34 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       type: 'reply',
       detail,
       contactIds: recipients.map((contact) => contact.id),
-      label: detail ? `Responder: ${detail}` : 'Responder',
+      label: detail ? t('Responder: {text}', { text: detail }) : t('Responder'),
     }
   }
   if (/\b(reage\w*|reagir)\b/i.test(text)) {
     const emoji = original.match(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/u)?.[0] || '👍'
-    return { ...base, type: 'react', detail: emoji, label: `Reagir ${emoji}` }
+    return { ...base, type: 'react', detail: emoji, label: t('Reagir {emoji}', { emoji }) }
   }
   if (/\b(apaga\w*|delet\w*)\b/i.test(text)) {
     const detail = /para mim|só para mim|so para mim/.test(text) ? 'me' : 'everyone'
-    return { ...base, type: 'delete', detail, label: detail === 'me' ? 'Apagar para mim' : 'Apagar para todos' }
+    return { ...base, type: 'delete', detail, label: detail === 'me' ? t('Apagar para mim') : t('Apagar para todos') }
   }
   if (/\bedita\w*\b/i.test(text)) {
     const work = cutter(original)
     const verb = work.cut(words('edit\\p{L}*'))
     if (verb) work.cut(new RegExp(`^\\s*(?:(?:a\\s+)?(?:mensagem|ultima)${END}\\s*)?(?:(?:para|pra|por)${END})?`, 'u'), verb.start)
     const detail = tidy(work.raw)
-    return { ...base, type: 'edit', detail, label: detail ? `Editar: ${detail}` : 'Editar mensagem' }
+    return { ...base, type: 'edit', detail, label: detail ? t('Editar: {text}', { text: detail }) : t('Editar mensagem') }
   }
-  if (/\bencaminh\w*\b/i.test(text)) return { ...base, type: 'forward', label: 'Encaminhar' }
-  if (/\b(não lida|nao lida)\b/i.test(text)) return { ...base, type: 'unread', label: 'Marcar como não lida' }
-  if (/\blimpar conversa\b/i.test(text)) return { ...base, type: 'clear', label: 'Limpar conversa' }
+  if (/\bencaminh\w*\b/i.test(text)) return { ...base, type: 'forward', label: t('Encaminhar') }
+  if (/\b(não lida|nao lida)\b/i.test(text)) return { ...base, type: 'unread', label: t('Marcar como não lida') }
+  if (/\blimpar conversa\b/i.test(text)) return { ...base, type: 'clear', label: t('Limpar conversa') }
   if (/\benquete\b/i.test(text)) {
     const detail = original.replace(/^.*\benquete\b\s*/i, '').trim()
-    return { ...base, type: 'poll', detail, label: 'Enquete' }
+    return { ...base, type: 'poll', detail, label: t('Enquete') }
   }
-  if (/\b(manda\w*|envia\w*)\b/i.test(text) && /\bdocumento\b/i.test(text)) return { ...base, type: 'document', label: 'Enviar documento' }
-  if (/\b(manda\w*|envia\w*)\b/i.test(text) && /\bfigurinha\b/i.test(text)) return { ...base, type: 'sticker', label: 'Enviar figurinha' }
-  if (/\b(manda\w*|envia\w*)\b/i.test(text) && /\bgif\b/i.test(text)) return { ...base, type: 'gif', label: 'Enviar GIF' }
+  if (/\b(manda\w*|envia\w*)\b/i.test(text) && /\bdocumento\b/i.test(text)) return { ...base, type: 'document', label: t('Enviar documento') }
+  if (/\b(manda\w*|envia\w*)\b/i.test(text) && /\bfigurinha\b/i.test(text)) return { ...base, type: 'sticker', label: t('Enviar figurinha') }
+  if (/\b(manda\w*|envia\w*)\b/i.test(text) && /\bgif\b/i.test(text)) return { ...base, type: 'gif', label: t('Enviar GIF') }
   if (/\b(manda\w*|envia\w*)\b/i.test(text) && /\bcontato\b/i.test(text)) {
     const parts = original.split(/\b(?:pro|pra|para)\b/i)
     const card = mentionedContacts(parts[0] || '', contacts)[0]
@@ -657,18 +664,18 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       type: 'contact',
       contactIds: dest.map((person) => person.id),
       detail: card ? `${card.name}|${card.phone}` : '',
-      label: card ? `Enviar contato ${card.name}` : 'Enviar contato',
+      label: card ? t('Enviar contato {name}', { name: card.name }) : t('Enviar contato'),
     }
   }
   if (/\b(manda\w*|envia\w*)\b/i.test(text) && /(?:^|\P{L})(áudio|audio|voz)(?:$|\P{L})/iu.test(text)) {
-    return { ...base, type: 'audio', label: 'Enviar áudio' }
+    return { ...base, type: 'audio', label: t('Enviar áudio') }
   }
   if (/\b(manda\w*|envia\w*)\b/i.test(text) && /\b(vídeo|video)\b/i.test(text)) {
-    return { ...base, type: 'video', label: 'Enviar vídeo' }
+    return { ...base, type: 'video', label: t('Enviar vídeo') }
   }
   if (/\b(manda\w*|envia\w*)\b/i.test(text) && /\b(foto|imagem)\b/i.test(text)) {
     const { text: detail, recipients } = messageParts(original, SEND_VERB, contacts, [words('(?:(?:a|o|uma|um)\\s+)?(?:foto|imagem)')])
-    return { type: 'photo', detail, contactIds: recipients.map((contact) => contact.id), label: 'Enviar foto' }
+    return { type: 'photo', detail, contactIds: recipients.map((contact) => contact.id), label: t('Enviar foto') }
   }
   if (/\b(manda\w*|envia\w*)\b/i.test(text)) {
     let parts = messageParts(original, SEND_VERB, contacts)
@@ -680,32 +687,35 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       phone,
       detail,
       contactIds: parts.recipients.map((contact) => contact.id),
-      label: detail ? `Enviar: ${detail}` : 'Enviar mensagem',
+      label: detail ? t('Enviar: {text}', { text: detail }) : t('Enviar mensagem'),
     }
   }
-  if (/\b(link de chamada|chamada de voz)\b/i.test(text)) return { ...base, type: 'call', detail: 'voice', label: 'Enviar link de chamada' }
+  if (/\b(link de chamada|chamada de voz)\b/i.test(text)) return { ...base, type: 'call', detail: 'voice', label: t('Enviar link de chamada') }
   if (/\b(nova chamada|chamada em grupo|chamada de vídeo|chamada de video)\b/i.test(text)) {
-    return { ...base, type: 'call', detail: 'video', label: 'Nova chamada' }
+    return { ...base, type: 'call', detail: 'video', label: t('Nova chamada') }
   }
   if (/\b(dados do contato|info do contato|ver contato|dados do grupo)\b/i.test(text)) {
     const rest = original.replace(/\b(dados do contato|info do contato|ver contato|dados do grupo)\b/gi, ' ')
     const who = mentionedContacts(rest, contacts)
-    return { type: 'text', local: 'info', contactIds: who.map((contact) => contact.id), label: 'Dados do contato' }
+    return { type: 'text', local: 'info', contactIds: who.map((contact) => contact.id), label: t('Dados do contato') }
   }
-  if (/\b(pesquis\w*|buscar)\b/i.test(text)) return { ...base, type: 'text', local: 'search', label: 'Pesquisar' }
-  if (/\bselecionar mensag/i.test(text)) return { ...base, type: 'text', local: 'select', label: 'Selecionar mensagens' }
-  if (/\bexport\w*\b/i.test(text)) return { ...base, type: 'text', local: 'export', label: 'Exportar conversa' }
-  if (/\bfechar conversa\b/i.test(text)) return { ...base, type: 'text', local: 'close', label: 'Fechar conversa' }
+  if (/\b(pesquis\w*|buscar)\b/i.test(text)) return { ...base, type: 'text', local: 'search', label: t('Pesquisar') }
+  if (/\bselecionar mensag/i.test(text)) return { ...base, type: 'text', local: 'select', label: t('Selecionar mensagens') }
+  if (/\bexport\w*\b/i.test(text)) return { ...base, type: 'text', local: 'export', label: t('Exportar conversa') }
+  if (/\bfechar conversa\b/i.test(text)) return { ...base, type: 'text', local: 'close', label: t('Fechar conversa') }
   if (/\btema\b/i.test(text)) {
     const detail = /verde/.test(text) ? 'green' : /areia|claro/.test(text) ? 'sand' : /doodle|desenho/.test(text) ? 'doodle' : /escuro|padr[aã]o/.test(text) ? 'default' : ''
-    return { ...base, type: 'text', local: 'theme', detail, label: 'Tema da conversa' }
+    return { ...base, type: 'text', local: 'theme', detail, label: t('Tema da conversa') }
   }
-  if (/\b(travar|cadeado|lock)\b/i.test(text)) return { ...base, type: 'text', local: 'lock', label: 'Travar conversa' }
-  if (/\b(denunci\w*|reportar)\b/i.test(text)) return { ...base, type: 'text', local: 'report', label: 'Denunciar' }
+  if (/\b(travar|cadeado|lock)\b/i.test(text)) return { ...base, type: 'text', local: 'lock', label: t('Travar conversa') }
+  if (/\b(denunci\w*|reportar)\b/i.test(text)) return { ...base, type: 'text', local: 'report', label: t('Denunciar') }
   return null
 }
 
-export const ASSISTANT_GUIDE: { title: string; examples: string[] }[] = [
+export type AssistantGuide = { title: string; examples: string[] }[]
+
+/** Example requests in Portuguese, by topic. Every one must be understood without AI (see the tests). */
+export const ASSISTANT_GUIDE: AssistantGuide = [
   {
     title: 'Ver',
     examples: ['o que você faz', 'resume a conversa', 'o que ficou pendente', 'sugere uma resposta', 'mostra as não lidas', 'o que chegou hoje', 'quem me mandou áudio hoje', 'cadê o pix do Pedro', 'quem postou status'],
@@ -729,19 +739,20 @@ export const ASSISTANT_GUIDE: { title: string; examples: string[] }[] = [
 ]
 
 export function assistantHelp() {
-  return 'Abro conversa, resumo, mostro não lidas e mando com @nome. O que envia mensagem só sai depois que você confirma.'
+  return t('Abro conversa, resumo, mostro não lidas e mando com @nome. O que envia mensagem só sai depois que você confirma.')
 }
 
-export function closestExample(input: string) {
+/** The guide example that shares the most words with what was typed, to suggest after a miss. */
+export function closestExample(input: string, guide: AssistantGuide = ASSISTANT_GUIDE) {
   const words = input
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .split(/[^\p{L}\p{N}]+/u)
     .filter((word) => word.length > 2)
-  let best = 'o que você faz'
+  let best = guide[0]?.examples[0] ?? ''
   let score = 0
-  for (const section of ASSISTANT_GUIDE) {
+  for (const section of guide) {
     for (const example of section.examples) {
       const hay = example
         .toLowerCase()
@@ -758,12 +769,12 @@ export function closestExample(input: string) {
 }
 
 export const LOCAL_NOTES: Record<LocalCommand, string> = {
-  info: 'Abri os dados da conversa.',
-  search: 'Abri a pesquisa nesta conversa.',
-  close: 'Conversa fechada.',
-  export: 'Exportei as mensagens carregadas.',
-  select: 'Modo de seleção ligado. Toque nas mensagens.',
-  theme: 'Tema da conversa atualizado.',
-  lock: 'Conversa travada neste aparelho.',
-  report: 'Denúncia enviada.',
+  info: t('Abri os dados da conversa.'),
+  search: t('Abri a pesquisa nesta conversa.'),
+  close: t('Conversa fechada.'),
+  export: t('Exportei as mensagens carregadas.'),
+  select: t('Modo de seleção ligado. Toque nas mensagens.'),
+  theme: t('Tema da conversa atualizado.'),
+  lock: t('Conversa travada neste aparelho.'),
+  report: t('Denúncia enviada.'),
 }

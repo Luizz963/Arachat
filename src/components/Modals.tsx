@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../i18n'
 import type { Store } from '../messageActions'
 
 /** "Nova conversa": open a chat by phone number. */
@@ -12,17 +13,17 @@ export function NewChatModal({ openNumber, onClose }: { openNumber: Store['openN
         event.preventDefault()
         openNumber(phone)
           .then(onClose)
-          .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Número inválido'))
+          .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : t('Número inválido')))
       }}
     >
-      <strong>Nova conversa</strong>
-      <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Número com DDI e DDD" autoFocus />
+      <strong>{t('Nova conversa')}</strong>
+      <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder={t('Número com DDI e DDD')} autoFocus />
       {error ? <em>{error}</em> : null}
       <div>
         <button type="button" onClick={onClose}>
-          Cancelar
+          {t('Cancelar')}
         </button>
-        <button type="submit">Abrir</button>
+        <button type="submit">{t('Abrir')}</button>
       </div>
     </form>
   )
@@ -38,13 +39,13 @@ export function LockSetupModal({ lockApp, onClose }: { lockApp: Store['lockApp']
       onSubmit={(event) => {
         event.preventDefault()
         if (!lockApp(pin)) {
-          setError('Use 4 dígitos. Se já existe um PIN, ele precisa ser o mesmo.')
+          setError(t('Use 4 dígitos. Se já existe um PIN, ele precisa ser o mesmo.'))
           return
         }
         onClose()
       }}
     >
-      <strong>Travar o Arachat</strong>
+      <strong>{t('Travar o Arachat')}</strong>
       <input
         value={pin}
         onChange={(event) => {
@@ -52,15 +53,15 @@ export function LockSetupModal({ lockApp, onClose }: { lockApp: Store['lockApp']
           setError('')
         }}
         inputMode="numeric"
-        placeholder="Crie um PIN de 4 dígitos"
+        placeholder={t('Crie um PIN de 4 dígitos')}
         autoFocus
       />
       {error ? <em>{error}</em> : null}
       <div>
         <button type="button" onClick={onClose}>
-          Cancelar
+          {t('Cancelar')}
         </button>
-        <button type="submit">Travar</button>
+        <button type="submit">{t('Travar')}</button>
       </div>
     </form>
   )

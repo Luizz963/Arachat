@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDuration } from '../format'
+import { t } from '../i18n'
 
 /** An audio message: play/pause, a progress bar and the time. */
 export function VoiceNote({ src, duration }: { src: string; duration?: number }) {
@@ -51,7 +52,7 @@ export function VoiceNote({ src, duration }: { src: string; duration?: number })
 
   return (
     <div className="voice">
-      <button type="button" className="voice-play" onClick={() => void toggle()} aria-label={playing ? 'Pausar' : 'Ouvir'}>
+      <button type="button" className="voice-play" onClick={() => void toggle()} aria-label={playing ? t('Pausar') : t('Ouvir')}>
         {playing ? '❚❚' : '▶'}
       </button>
       <span className="voice-track" aria-hidden="true">

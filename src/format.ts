@@ -1,15 +1,17 @@
+import { locale, t } from './i18n'
+
 export function formatTime(at: number) {
   const date = new Date(at)
   const now = new Date()
   const sameDay = date.toDateString() === now.toDateString()
   if (sameDay) {
-    return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    return date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
   }
-  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  return date.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' })
 }
 
 export function formatClock(at: number) {
-  return new Date(at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  return new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
 }
 
 /** Seconds as m:ss, for audio: 75 → "1:15". */
@@ -35,8 +37,6 @@ export function colorFor(id: string) {
   return AVATAR_COLORS[hash % AVATAR_COLORS.length]!
 }
 
-const WEEKDAYS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado']
-
 function startOfDay(at: number) {
   const day = new Date(at)
   day.setHours(0, 0, 0, 0)
@@ -52,10 +52,13 @@ export function dayKey(at: number) {
 export function dayLabel(at: number, now = Date.now()) {
   // Rounded, so a daylight-saving day (23 or 25 hours) still counts as one day.
   const days = Math.round((startOfDay(now) - startOfDay(at)) / 86_400_000)
-  if (days === 0) return 'Hoje'
-  if (days === 1) return 'Ontem'
-  if (days > 1 && days < 7) return WEEKDAYS[new Date(at).getDay()]!
-  return new Date(at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  if (days === 0) return t('Hoje')
+  if (days === 1) return t('Ontem')
+  if (days > 1 && days < 7) {
+    const weekday = new Date(at).toLocaleDateString(locale(), { weekday: 'long' })
+    return weekday.charAt(0).toUpperCase() + weekday.slice(1)
+  }
+  return new Date(at).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
 /** Light colors for names on dark bubbles, one per person in group chats (WhatsApp and Telegram do this too). */

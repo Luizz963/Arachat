@@ -3,8 +3,9 @@ import { Server } from 'socket.io'
 import { decide, testAiSettings, withStatus, type AgentContext } from './agent.ts'
 import { readAiSettings, saveAiSettings, type AiSettingsInput } from './ai-settings.ts'
 import { APP_ORIGINS, isAllowedOrigin } from './origin.ts'
-import { getState, startChats, stopChats } from './chats.ts'
+import { getState, setChatLanguage, startChats, stopChats } from './chats.ts'
 import { errorText, forwardChatEvents, registerChatHandlers } from './handlers.ts'
+import { isLang, t } from './i18n.ts'
 
 const PORT = Number(process.env.PORT || 3001)
 // Only this computer can connect. There's no login on the socket yet, so listening on every
@@ -27,6 +28,9 @@ const io = new Server(httpServer, {
 })
 
 io.on('connection', (socket) => {
+  // The app's language (src/api.ts sends it): answers and test chats follow it.
+  const lang: unknown = socket.handshake.auth?.lang
+  if (isLang(lang)) setChatLanguage(lang)
   registerChatHandlers(socket)
 
   socket.on('decide', async (ctx: AgentContext, ack) => {
@@ -50,7 +54,7 @@ io.on('connection', (socket) => {
       io.emit('ai-settings', settings)
       ack?.({ ok: true, settings })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Não deu para salvar o arquivo .env') })
+      ack?.({ ok: false, error: errorText(error, t('Não deu para salvar o arquivo .env')) })
     }
   })
 

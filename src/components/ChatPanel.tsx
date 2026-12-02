@@ -17,6 +17,7 @@ import {
   VideoIcon,
 } from '../icons'
 import { startOfToday } from '../assist'
+import { t } from '../i18n'
 import { LOCAL_NOTES } from '../commands'
 import { chatExportHtml, downloadBlob } from '../exportChat'
 import { fileFromMedia } from '../messageText'
@@ -43,7 +44,7 @@ const emptyProfile: ChatProfile = {
   description: '',
   phone: '',
   muted: false,
-  disappearing: 'Desligadas',
+  disappearing: t('Desligadas'),
   media: 0,
   links: 0,
   docs: 0,
@@ -408,12 +409,12 @@ export function ChatPanel() {
   async function onAttach(picked: File | undefined, force?: 'sticker' | 'gif') {
     if (!picked) return
     if (!active) {
-      setAttachError('Abra uma conversa antes de soltar a imagem.')
+      setAttachError(t('Abra uma conversa antes de soltar a imagem.'))
       return
     }
     if (sending) return
     if (picked.size > 20 * 1024 * 1024) {
-      setAttachError('Arquivo grande demais. O limite é 20 MB.')
+      setAttachError(t('Arquivo grande demais. O limite é 20 MB.'))
       return
     }
     setAttachError('')
@@ -426,11 +427,11 @@ export function ChatPanel() {
         reader.readAsDataURL(picked)
       })
     } catch {
-      setAttachError('Não deu para ler esse arquivo do notebook.')
+      setAttachError(t('Não deu para ler esse arquivo do notebook.'))
       return
     }
     if (!data) {
-      setAttachError('O arquivo veio vazio.')
+      setAttachError(t('O arquivo veio vazio.'))
       return
     }
     const kind = fileKind(picked, force)
@@ -440,7 +441,7 @@ export function ChatPanel() {
       await sendFile({ name: picked.name, mimetype, data }, kind, draft.trim())
       setDraft('')
     } catch (error) {
-      setAttachError(error instanceof Error ? error.message : 'Não deu para enviar a imagem.')
+      setAttachError(error instanceof Error ? error.message : t('Não deu para enviar a imagem.'))
     } finally {
       setSending(false)
     }
@@ -472,7 +473,7 @@ export function ChatPanel() {
       reader.onload = () => {
         const data = String(reader.result || '').split(',')[1] || ''
         sendFile({ name: 'audio.webm', mimetype: blob.type || 'audio/webm', data }, 'audio').catch((error: unknown) =>
-          setAttachError(error instanceof Error ? error.message : 'Não deu para enviar o áudio.'),
+          setAttachError(error instanceof Error ? error.message : t('Não deu para enviar o áudio.')),
         )
       }
       reader.readAsDataURL(blob)
@@ -495,7 +496,7 @@ export function ChatPanel() {
     try {
       await sendInChat(text, tagged)
     } catch (error) {
-      setAttachError(error instanceof Error ? error.message : 'Não deu para enviar a mensagem.')
+      setAttachError(error instanceof Error ? error.message : t('Não deu para enviar a mensagem.'))
       // Give the text back so nothing is lost, unless the person already moved on.
       if (draftContact.current === sentTo) {
         setDraft((current) => current || text)
@@ -507,7 +508,7 @@ export function ChatPanel() {
   async function downloadFull(contactId: string) {
     const contact = contacts.find((item) => item.id === contactId)
     const rows = await exportFull(contactId)
-    downloadBlob(`${contact?.name || 'conversa'}.html`, chatExportHtml(contact?.name || 'Conversa', rows), 'text/html;charset=utf-8')
+    downloadBlob(`${contact?.name || t('conversa')}.html`, chatExportHtml(contact?.name || t('Conversa'), rows), 'text/html;charset=utf-8')
   }
 
   function applyTheme(detail?: string) {
@@ -516,32 +517,33 @@ export function ChatPanel() {
       ? (detail as (typeof order)[number])
       : order[(order.indexOf(theme) + 1) % order.length]!
     setTheme(next)
-    if (active) noteCommand('Tema da conversa', `Tema ${next === 'default' ? 'escuro' : next === 'doodle' ? 'desenhado' : next === 'green' ? 'verde' : 'areia'}.`, [active.id])
+    const names = { default: t('Tema escuro.'), doodle: t('Tema desenhado.'), green: t('Tema verde.'), sand: t('Tema areia.') }
+    if (active) noteCommand(t('Tema da conversa'), names[next], [active.id])
   }
 
   async function toggleLock() {
     if (!active) return
     if (lockedIds.includes(active.id)) {
-      const pin = window.prompt('PIN de 4 dígitos para destravar') || ''
-      if (!unlockChat(active.id, pin)) noteCommand('Travar conversa', 'PIN incorreto.', [active.id])
+      const pin = window.prompt(t('PIN de 4 dígitos para destravar')) || ''
+      if (!unlockChat(active.id, pin)) noteCommand(t('Travar conversa'), t('PIN incorreto.'), [active.id])
       else {
         setUnlocked((current) => current.filter((id) => id !== active.id))
-        noteCommand('Travar conversa', 'Conversa destravada.', [active.id])
+        noteCommand(t('Travar conversa'), t('Conversa destravada.'), [active.id])
       }
       return
     }
-    const pin = window.prompt('Crie um PIN de 4 dígitos para travar esta conversa') || ''
-    if (!lockChat(active.id, pin)) noteCommand('Travar conversa', 'Use 4 dígitos. Se já existe um PIN, ele precisa ser o mesmo.', [active.id])
-    else noteCommand('Travar conversa', 'Conversa travada neste aparelho.', [active.id])
+    const pin = window.prompt(t('Crie um PIN de 4 dígitos para travar esta conversa')) || ''
+    if (!lockChat(active.id, pin)) noteCommand(t('Travar conversa'), t('Use 4 dígitos. Se já existe um PIN, ele precisa ser o mesmo.'), [active.id])
+    else noteCommand(t('Travar conversa'), t('Conversa travada neste aparelho.'), [active.id])
   }
 
   async function sendReport() {
     if (!active) return
     try {
       const message = await reportChat(active.id)
-      noteCommand('Denunciar', message, [active.id])
+      noteCommand(t('Denunciar'), message, [active.id])
     } catch (error) {
-      noteCommand('Denunciar', error instanceof Error ? error.message : 'Falha ao denunciar', [active.id])
+      noteCommand(t('Denunciar'), error instanceof Error ? error.message : t('Falha ao denunciar'), [active.id])
     }
   }
 
@@ -585,7 +587,7 @@ export function ChatPanel() {
   async function startCall(video: boolean) {
     if (!active) return
     const result = await placeCall(active.id, video)
-    setCallNote({ message: result.message || result.error || 'Chamada', link: result.link })
+    setCallNote({ message: result.message || result.error || t('Chamada'), link: result.link })
   }
 
   /** Locks the app with the saved PIN, or asks for a new PIN the first time. */
@@ -673,8 +675,8 @@ export function ChatPanel() {
           <button
             type="button"
             className="round-btn is-accent"
-            aria-label="Nova conversa"
-            title="Nova conversa"
+            aria-label={t('Nova conversa')}
+            title={t('Nova conversa')}
             onClick={() => setNewChatOpen(true)}
           >
             <PlusIcon size={22} />
@@ -682,7 +684,7 @@ export function ChatPanel() {
         </header>
         {!online ? (
           <p className="offline-banner" role="status">
-            Sem conexão com o servidor. Tentando reconectar…
+            {t('Sem conexão com o servidor. Tentando reconectar…')}
           </p>
         ) : null}
         <div className="chat-search">
@@ -692,7 +694,7 @@ export function ChatPanel() {
               ref={listSearchRef}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Pesquisar conversas e mensagens"
+              placeholder={t('Pesquisar conversas e mensagens')}
               onKeyDown={(event) => {
                 if (!hits.length) return
                 if (event.key === 'ArrowDown') {
@@ -716,14 +718,14 @@ export function ChatPanel() {
             />
           </label>
         </div>
-        <div className="chat-filters" role="toolbar" aria-label="Filtrar conversas">
+        <div className="chat-filters" role="toolbar" aria-label={t('Filtrar conversas')}>
           {(
             [
-              ['all', 'Todas', 0],
-              ['unread', 'Não lidas', unreadChats],
-              ['pinned', 'Favoritos', 0],
-              ['groups', 'Grupos', groupChats],
-              ['today', 'Hoje', 0],
+              ['all', t('Todas'), 0],
+              ['unread', t('Não lidas'), unreadChats],
+              ['pinned', t('Favoritos'), 0],
+              ['groups', t('Grupos'), groupChats],
+              ['today', t('Hoje'), 0],
             ] as const
           ).map(([id, label, count]) => (
             <button
@@ -755,16 +757,16 @@ export function ChatPanel() {
             </button>
           ))}
           <button type="button" className={showArchived ? 'is-on' : ''} aria-pressed={showArchived} onClick={() => setShowArchived((open) => !open)}>
-            Arquivadas
+            {t('Arquivadas')}
           </button>
         </div>
         <div className="chat-rows">
           {!ready ? (
-            <WebLoader label="Conectando ao servidor do Arachat…" />
+            <WebLoader label={t('Conectando ao servidor do Arachat…')} />
           ) : contacts.length === 0 ? (
-            <WebLoader label="Carregando conversas…" />
+            <WebLoader label={t('Carregando conversas…')} />
           ) : filtered.length === 0 ? (
-            <p className="list-hint">Nenhuma conversa aqui.</p>
+            <p className="list-hint">{t('Nenhuma conversa aqui.')}</p>
           ) : (
             filtered.map((contact) => (
               <ChatRow
@@ -793,7 +795,7 @@ export function ChatPanel() {
                   setJumpId(hit.messageId)
                 }}
               >
-                <strong>{hit.contactName || 'Conversa'}</strong>
+                <strong>{hit.contactName || t('Conversa')}</strong>
                 <span>{hit.text}</span>
               </button>
             ))}
@@ -830,7 +832,7 @@ export function ChatPanel() {
           <div className="connect-screen">
             <HangingSpider size={96} />
             <h1>Arachat</h1>
-            <p>Conectando ao servidor...</p>
+            <p>{t('Conectando ao servidor...')}</p>
           </div>
         ) : active ? (
           <>
@@ -844,10 +846,10 @@ export function ChatPanel() {
                       ? active.typing
                       : active.isGroup
                       ? profile.participants.length
-                        ? `${profile.participants.length} participantes`
-                        : 'toque para ver os dados do grupo'
+                        ? t('{count} participantes', { count: profile.participants.length })
+                        : t('toque para ver os dados do grupo')
                       : active.online
-                        ? 'online'
+                        ? t('online')
                         : active.lastSeen || active.phone}
                   </span>
                 </div>
@@ -856,8 +858,8 @@ export function ChatPanel() {
                 <button
                   type="button"
                   className="icon-btn"
-                  aria-label="Chamada de vídeo"
-                  title="Chamada de vídeo"
+                  aria-label={t('Chamada de vídeo')}
+                  title={t('Chamada de vídeo')}
                   onClick={() => void startCall(true)}
                 >
                   <VideoIcon />
@@ -865,8 +867,8 @@ export function ChatPanel() {
                 <button
                   type="button"
                   className="icon-btn"
-                  aria-label="Chamada de voz"
-                  title="Chamada de voz"
+                  aria-label={t('Chamada de voz')}
+                  title={t('Chamada de voz')}
                   onClick={() => void startCall(false)}
                 >
                   <PhoneIcon />
@@ -875,8 +877,8 @@ export function ChatPanel() {
                 <button
                   type="button"
                   className={`icon-btn ${searchOpen ? 'is-on' : ''}`}
-                  aria-label="Pesquisar na conversa"
-                  title="Pesquisar na conversa"
+                  aria-label={t('Pesquisar na conversa')}
+                  title={t('Pesquisar na conversa')}
                   aria-pressed={searchOpen}
                   onClick={() => setSearchOpen((open) => !open)}
                 >
@@ -885,8 +887,8 @@ export function ChatPanel() {
                 <button
                   type="button"
                   className={`icon-btn ${menuOpen ? 'is-on' : ''}`}
-                  aria-label="Opções da conversa"
-                  title="Opções da conversa"
+                  aria-label={t('Opções da conversa')}
+                  title={t('Opções da conversa')}
                   aria-expanded={menuOpen}
                   onClick={() => setMenuOpen((open) => !open)}
                 >
@@ -899,7 +901,7 @@ export function ChatPanel() {
                 locked={lockedIds.includes(active.id)}
                 onRun={runMenu}
                 onAddToList={() => {
-                  const name = window.prompt('Nome da lista')
+                  const name = window.prompt(t('Nome da lista'))
                   setMenuOpen(false)
                   if (name?.trim()) void runCommand({ type: 'label', contactIds: [active.id], text: name.trim() })
                 }}
@@ -915,8 +917,8 @@ export function ChatPanel() {
                 className="pin-banner"
                 onClick={() => setJumpId(pinnedMessage.id)}
               >
-                <strong>Mensagem fixada</strong>
-                <span>{(pinnedMessage.text || pinnedMessage.filename || pinnedMessage.kind || 'mensagem').slice(0, 90)}</span>
+                <strong>{t('Mensagem fixada')}</strong>
+                <span>{(pinnedMessage.text || pinnedMessage.filename || pinnedMessage.kind || t('mensagem')).slice(0, 90)}</span>
               </button>
             ) : null}
             {searchOpen ? (
@@ -926,7 +928,7 @@ export function ChatPanel() {
                   ref={threadSearchRef}
                   value={threadQuery}
                   onChange={(event) => setThreadQuery(event.target.value)}
-                  placeholder="Pesquisar nesta conversa"
+                  placeholder={t('Pesquisar nesta conversa')}
                   autoFocus
                   onKeyDown={(event) => {
                     if (!matches.length) return
@@ -943,8 +945,8 @@ export function ChatPanel() {
                 {matches.length ? (
                   <>
                     <span>{matchAt + 1}/{matches.length}</span>
-                    <button type="button" onClick={() => setMatchAt((index) => (index - 1 + matches.length) % matches.length)}>Anterior</button>
-                    <button type="button" onClick={() => setMatchAt((index) => (index + 1) % matches.length)}>Próxima</button>
+                    <button type="button" onClick={() => setMatchAt((index) => (index - 1 + matches.length) % matches.length)}>{t('Anterior')}</button>
+                    <button type="button" onClick={() => setMatchAt((index) => (index + 1) % matches.length)}>{t('Próxima')}</button>
                   </>
                 ) : null}
               </div>
@@ -957,7 +959,7 @@ export function ChatPanel() {
                   onSubmit={(event) => {
                     event.preventDefault()
                     if (!unlockPin(pinDraft)) {
-                      setPinError('PIN errado. Confira e tente de novo.')
+                      setPinError(t('PIN errado. Confira e tente de novo.'))
                       shake(pinGate.current?.querySelector('input'))
                       return
                     }
@@ -966,10 +968,10 @@ export function ChatPanel() {
                     setPinDraft('')
                   }}
                 >
-                  <strong>Conversa travada</strong>
-                  <input value={pinDraft} onChange={(event) => setPinDraft(event.target.value)} inputMode="numeric" maxLength={4} placeholder="PIN de 4 dígitos" />
+                  <strong>{t('Conversa travada')}</strong>
+                  <input value={pinDraft} onChange={(event) => setPinDraft(event.target.value)} inputMode="numeric" maxLength={4} placeholder={t('PIN de 4 dígitos')} />
                   {pinError ? <em>{pinError}</em> : null}
-                  <button type="submit">Abrir</button>
+                  <button type="submit">{t('Abrir')}</button>
                 </form>
               ) : threadDays(visibleThread).map((day) => (
                 <section key={day.key} className="day-group">
@@ -1008,7 +1010,7 @@ export function ChatPanel() {
                 </div>
               ) : null}
             </div>
-            {dragging ? <div className="drop-veil">Solte a imagem para enviar</div> : null}
+            {dragging ? <div className="drop-veil">{t('Solte a imagem para enviar')}</div> : null}
             <div className="composer-area">
               {selecting ? (
                 <SelectionBar
@@ -1030,10 +1032,10 @@ export function ChatPanel() {
               {replyTo ? (
                 <div className="reply-bar">
                   <div>
-                    <strong>Respondendo</strong>
+                    <strong>{t('Respondendo')}</strong>
                     <span>{replyTo.preview}</span>
                   </div>
-                  <button type="button" className="icon-btn" aria-label="Cancelar a resposta" title="Cancelar a resposta" onClick={() => setReplyTo(null)}>
+                  <button type="button" className="icon-btn" aria-label={t('Cancelar a resposta')} title={t('Cancelar a resposta')} onClick={() => setReplyTo(null)}>
                     <CloseIcon size={14} />
                   </button>
                 </div>
@@ -1052,7 +1054,7 @@ export function ChatPanel() {
                 <button
                   type="button"
                   className="scrim"
-                  aria-label="Fechar"
+                  aria-label={t('Fechar')}
                   onClick={() => {
                     setAttachOpen(false)
                     setEmojiOpen(false)
@@ -1060,7 +1062,7 @@ export function ChatPanel() {
                 />
               ) : null}
               {emojiOpen ? (
-                <div className="emoji-pop" role="dialog" aria-label="Emojis">
+                <div className="emoji-pop" role="dialog" aria-label={t('Emojis')}>
                   {EMOJIS.map((emoji) => (
                     <button key={emoji} type="button" onClick={() => setDraft((current) => `${current}${emoji}`)}>
                       {emoji}
@@ -1077,50 +1079,50 @@ export function ChatPanel() {
                       type="button"
                       onClick={() =>
                         sendInChat(callNote.link || '').catch((error: unknown) =>
-                          setAttachError(error instanceof Error ? error.message : 'Não deu para enviar o link.'),
+                          setAttachError(error instanceof Error ? error.message : t('Não deu para enviar o link.')),
                         )
                       }
                     >
-                      Enviar link
+                      {t('Enviar link')}
                     </button>
                   ) : null}
-                  <button type="button" onClick={() => setCallNote(null)}>Fechar</button>
+                  <button type="button" onClick={() => setCallNote(null)}>{t('Fechar')}</button>
                 </div>
               ) : null}
               {attachOpen ? (
-                <div className="attach-menu" role="menu" aria-label="O que anexar">
+                <div className="attach-menu" role="menu" aria-label={t('O que anexar')}>
                   <button type="button" role="menuitem" onClick={() => { setAttachOpen(false); openComputerFiles() }}>
                     <i className="is-photo"><ImageIcon size={18} /></i>
-                    Foto, vídeo ou documento
+                    {t('Foto, vídeo ou documento')}
                   </button>
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      const text = window.prompt('Enquete: Pergunta | opção 1 | opção 2')
+                      const text = window.prompt(t('Enquete: Pergunta | opção 1 | opção 2'))
                       setAttachOpen(false)
                       if (text?.includes('|')) void runCommand({ type: 'poll', contactIds: [active.id], text })
                     }}
                   >
                     <i className="is-poll"><ListIcon size={18} /></i>
-                    Enquete
+                    {t('Enquete')}
                   </button>
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      const name = window.prompt('Nome do contato')
-                      const phone = window.prompt('Telefone com DDD')
+                      const name = window.prompt(t('Nome do contato'))
+                      const phone = window.prompt(t('Telefone com DDD'))
                       setAttachOpen(false)
                       if (name && phone) void runCommand({ type: 'contact', contactIds: [active.id], text: `${name}|${phone}` })
                     }}
                   >
                     <i className="is-contact"><ContactCardIcon size={18} /></i>
-                    Contato
+                    {t('Contato')}
                   </button>
                   <button type="button" role="menuitem" onClick={() => { setAttachOpen(false); setMediaGrid('sticker') }}>
                     <i className="is-sticker"><SmileIcon size={18} /></i>
-                    Figurinha
+                    {t('Figurinha')}
                   </button>
                   <button type="button" role="menuitem" onClick={() => { setAttachOpen(false); setMediaGrid('gif') }}>
                     <i className="is-gif">GIF</i>
@@ -1131,7 +1133,7 @@ export function ChatPanel() {
               {mediaGrid ? (
                 <div className="media-grid">
                   <header>
-                    <strong>{mediaGrid === 'sticker' ? 'Figurinhas' : 'GIFs'}</strong>
+                    <strong>{mediaGrid === 'sticker' ? t('Figurinhas') : 'GIFs'}</strong>
                     <button
                       type="button"
                       onClick={() => {
@@ -1139,12 +1141,16 @@ export function ChatPanel() {
                         attachRef.current?.click()
                       }}
                     >
-                      Do arquivo
+                      {t('Do arquivo')}
                     </button>
-                    <button type="button" onClick={() => setMediaGrid(null)}>Fechar</button>
+                    <button type="button" onClick={() => setMediaGrid(null)}>{t('Fechar')}</button>
                   </header>
                   {gridItems.length === 0 ? (
-                    <p>Nada carregado ainda. Use “Do arquivo” ou abra uma conversa que já tenha {mediaGrid === 'sticker' ? 'figurinha' : 'GIF'}.</p>
+                    <p>
+                      {mediaGrid === 'sticker'
+                        ? t('Nada carregado ainda. Use “Do arquivo” ou abra uma conversa que já tenha figurinha.')
+                        : t('Nada carregado ainda. Use “Do arquivo” ou abra uma conversa que já tenha GIF.')}
+                    </p>
                   ) : (
                     <div>
                       {gridItems.map((message) => (
@@ -1159,7 +1165,7 @@ export function ChatPanel() {
                             void sendFile(file, mediaGrid, draft.trim())
                               .then(() => setDraft(''))
                               .catch((error: unknown) =>
-                                setAttachError(error instanceof Error ? error.message : 'Não deu para enviar o arquivo.'),
+                                setAttachError(error instanceof Error ? error.message : t('Não deu para enviar o arquivo.')),
                               )
                               .finally(() => setSending(false))
                           }}
@@ -1195,8 +1201,8 @@ export function ChatPanel() {
                   <button
                     type="button"
                     className={`icon-btn ${attachOpen ? 'is-on' : ''}`}
-                    aria-label="Anexar"
-                    title="Anexar"
+                    aria-label={t('Anexar')}
+                    title={t('Anexar')}
                     aria-expanded={attachOpen}
                     onClick={() => {
                       setEmojiOpen(false)
@@ -1220,10 +1226,10 @@ export function ChatPanel() {
                   />
                   <input
                     className="composer-input"
-                    aria-label="Mensagem"
+                    aria-label={t('Mensagem')}
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
-                    placeholder={replyTo ? 'Escreva a resposta' : 'Mensagem'}
+                    placeholder={replyTo ? t('Escreva a resposta') : t('Mensagem')}
                   />
                   <button
                     type="button"
@@ -1240,15 +1246,15 @@ export function ChatPanel() {
                   </button>
                 </div>
                 {draft.trim() ? (
-                  <button type="submit" className="round-btn is-accent is-big" aria-label="Enviar" title="Enviar" disabled={sending}>
+                  <button type="submit" className="round-btn is-accent is-big" aria-label={t('Enviar')} title={t('Enviar')} disabled={sending}>
                     <SendIcon size={22} />
                   </button>
                 ) : (
                   <button
                     type="button"
                     className={`round-btn is-accent is-big ${recording ? 'is-recording' : ''}`}
-                    aria-label={recording ? 'Parar e enviar o áudio' : 'Gravar áudio'}
-                    title={recording ? 'Parar e enviar o áudio' : 'Gravar áudio'}
+                    aria-label={recording ? t('Parar e enviar o áudio') : t('Gravar áudio')}
+                    title={recording ? t('Parar e enviar o áudio') : t('Gravar áudio')}
                     onClick={() => void toggleMic()}
                   >
                     <MicIcon />
@@ -1281,8 +1287,8 @@ export function ChatPanel() {
         ) : (
           <div className="chat-empty">
             <HangingSpider size={96} />
-            <h2>Suas conversas</h2>
-            <p>Escolha uma conversa à esquerda, ou peça algo ao Assistente.</p>
+            <h2>{t('Suas conversas')}</h2>
+            <p>{t('Escolha uma conversa à esquerda, ou peça algo ao Assistente.')}</p>
           </div>
         )}
       </div>

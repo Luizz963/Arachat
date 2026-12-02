@@ -1,4 +1,5 @@
 // Phone numbers for sign-in, shared by the server and the app (no Node-only code).
+import { t } from './i18n.ts'
 
 export const COUNTRIES = {
   BR: { name: 'Brasil', dial: '55', digits: [10, 11], example: '(11) 91234-5678' },
@@ -19,11 +20,11 @@ export function phoneDigits(country: CountryCode, text: string) {
 
 /** Checks the length and returns the full number: "+5511912345678". */
 export function normalizePhone(country: string, phone: string) {
-  if (!isCountry(country)) throw new Error('Escolha um país da lista')
+  if (!isCountry(country)) throw new Error(t('Escolha um país da lista'))
   const digits = phone.replace(/\D/g, '')
   const [min, max] = COUNTRIES[country].digits
   if (digits.length < min || digits.length > max) {
-    throw new Error(min === max ? `O número precisa ter ${min} dígitos` : `O número precisa ter ${min} ou ${max} dígitos, com o DDD`)
+    throw new Error(min === max ? t('O número precisa ter {count} dígitos', { count: min }) : t('O número precisa ter {min} ou {max} dígitos, com o DDD', { min, max }))
   }
   return `+${COUNTRIES[country].dial}${digits}`
 }

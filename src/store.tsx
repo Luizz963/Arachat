@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { request, requestNow, socket } from './api'
+import { t } from './i18n'
 import { clearSession, loadSession, saveSession, type Session } from './session'
 import { mediaFields, pendingMessage, replaceLocalMessage, upsertMessage } from './messages'
 import type { LocalCommand } from './commands'
@@ -212,7 +213,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (typeof Notification !== 'undefined') {
           if (Notification.permission === 'default') void Notification.requestPermission()
           if (Notification.permission === 'granted' && document.hidden) {
-            new Notification(name, { body: message.text || 'Nova mensagem' })
+            new Notification(name, { body: message.text || t('Nova mensagem') })
           }
         }
         if (document.hidden) {
@@ -249,8 +250,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           id: crypto.randomUUID(),
           role: 'system',
           text: progress.ok
-            ? `(${progress.index}/${progress.total}) Enviado para ${progress.name}`
-            : `(${progress.index}/${progress.total}) Falhou em ${progress.name}: ${progress.error}`,
+            ? t('({index}/{total}) Enviado para {name}', { index: progress.index, total: progress.total, name: progress.name })
+            : t('({index}/{total}) Falhou em {name}: {error}', { index: progress.index, total: progress.total, name: progress.name, error: progress.error || '' }),
           contactIds: [progress.contactId],
           at: Date.now(),
         },
@@ -300,7 +301,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setReplyTo(null)
     const res = await requestNow<{ message?: ChatMessage }>('send', { contactId: activeContactId, text: trimmed, quotedMessageId, quoteText, mentions })
     setMessagesByContact((prev) => replaceLocalMessage(prev, local, res.ok ? res.message : undefined))
-    if (!res.ok) throw new Error(res.error || 'Falha ao enviar')
+    if (!res.ok) throw new Error(res.error || t('Falha ao enviar'))
   }, [activeContactId, replyTo])
 
   const sendFile = useCallback(async (
@@ -313,7 +314,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setMessagesByContact((prev) => upsertMessage(prev, local))
     const res = await requestNow<{ message?: ChatMessage }>('send-media', { contactId: activeContactId, file, kind, caption }, 180_000)
     setMessagesByContact((prev) => replaceLocalMessage(prev, local, res.ok ? res.message : undefined))
-    if (!res.ok) throw new Error(res.error || 'Falha ao enviar arquivo')
+    if (!res.ok) throw new Error(res.error || t('Falha ao enviar arquivo'))
   }, [activeContactId])
 
   const loadEarlier = useCallback(async (contactId: string, before: number) => {
@@ -339,7 +340,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         {
           id: crypto.randomUUID(),
           role: 'system',
-          text: 'Não mandei nada: a mensagem estava vazia. Para mandar foto, anexe o arquivo (📎) e escreva, tipo: manda foto pro André.',
+          text: t('Não mandei nada: a mensagem estava vazia. Para mandar foto, anexe o arquivo (📎) e escreva, tipo: manda foto pro André.'),
           contactIds: input.contactIds,
           at: Date.now(),
         },
@@ -363,43 +364,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Always say who is affected, so a message can't go to the wrong chat unnoticed.
       const nameOf = (id: string) => {
         const found = contactsRef.current.find((contact) => contact.id === id)
-        return found?.name || found?.phone || id.split('@')[0] || 'contato'
+        return found?.name || found?.phone || id.split('@')[0] || t('contato')
       }
       const shown = input.contactIds.slice(0, 3).map(nameOf).join(', ')
       const who = many
-        ? `${input.contactIds.length} contatos (${shown}${input.contactIds.length > 3 ? '…' : ''})`
+        ? t('{count} contatos ({names})', { count: input.contactIds.length, names: `${shown}${input.contactIds.length > 3 ? '…' : ''}` })
         : input.contactIds[0]
           ? nameOf(input.contactIds[0])
-          : 'a conversa aberta'
+          : t('a conversa aberta')
+      const what =
+        input.type === 'photo' ? t('a foto') : input.type === 'audio' ? t('o áudio') : input.type === 'video' ? t('o vídeo') : input.type === 'sticker' ? t('a figurinha') : input.type === 'gif' ? t('o GIF') : t('o arquivo')
       const label =
         input.type === 'reply'
-          ? `Responder ${who}? “${preview}”`
+          ? t('Responder {who}? “{text}”', { who, text: preview })
           : input.type === 'text' && preview
-            ? `Enviar para ${who}? “${preview}”`
+            ? t('Enviar para {who}? “{text}”', { who, text: preview })
           : input.type === 'block'
-          ? `Bloquear ${who}?`
+          ? t('Bloquear {who}?', { who })
           : input.type === 'clear'
-            ? `Limpar a conversa com ${who}?`
+            ? t('Limpar a conversa com {who}?', { who })
             : input.type === 'forward'
-              ? `Encaminhar a mensagem selecionada para ${who}?`
+              ? t('Encaminhar a mensagem selecionada para {who}?', { who })
               : input.type === 'delete'
                 ? input.text === 'me'
-                  ? `Apagar esta mensagem só para você (conversa com ${who})?`
-                  : `Apagar esta mensagem para todos (conversa com ${who})?`
+                  ? t('Apagar esta mensagem só para você (conversa com {who})?', { who })
+                  : t('Apagar esta mensagem para todos (conversa com {who})?', { who })
                 : media
-                  ? `Enviar ${
-                      input.type === 'photo' ? 'a foto' : input.type === 'audio' ? 'o áudio' : input.type === 'video' ? 'o vídeo' : input.type === 'sticker' ? 'a figurinha' : input.type === 'gif' ? 'o GIF' : 'o arquivo'
-                    }${input.file?.name ? ` “${input.file.name}”` : ''} para ${who}?${preview ? ` Legenda: “${preview}”` : ''}`
-                  : `Enviar para ${who}?`
+                  ? `${t('Enviar {what}{file} para {who}?', { what, file: input.file?.name ? ` “${input.file.name}”` : '', who })}${preview ? ` ${t('Legenda: “{text}”', { text: preview })}` : ''}`
+                  : t('Enviar para {who}?', { who })
       const danger =
         input.type === 'delete'
           ? input.text === 'me'
-            ? 'Apagar para mim'
-            : 'Apagar para todos'
+            ? t('Apagar para mim')
+            : t('Apagar para todos')
           : input.type === 'clear'
-            ? 'Limpar conversa'
+            ? t('Limpar conversa')
             : input.type === 'block'
-              ? 'Bloquear'
+              ? t('Bloquear')
               : undefined
       setPendingCommand({
         label,
@@ -418,11 +419,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     const label =
       input.type === 'group'
-        ? `Criar grupo: ${input.text?.trim() || ''}`
+        ? t('Criar grupo: {name}', { name: input.text?.trim() || '' })
         : input.type === 'photo'
-          ? `Foto${input.file?.name ? `: ${input.file.name}` : ''}${input.text?.trim() ? ` — ${input.text.trim()}` : ''}`
+          ? `${t('Foto')}${input.file?.name ? `: ${input.file.name}` : ''}${input.text?.trim() ? ` — ${input.text.trim()}` : ''}`
           : input.type === 'audio'
-            ? `Áudio${input.file?.name ? `: ${input.file.name}` : ''}`
+            ? `${t('Áudio')}${input.file?.name ? `: ${input.file.name}` : ''}`
             : input.text?.trim() || ''
     if (input.type === 'label' && input.text?.trim()) {
       const name = input.text.trim()
@@ -508,11 +509,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           : result.error || result.message
         : input.type === 'group'
           ? result.ok
-            ? `Grupo criado: ${result.title || input.text}. ${result.sent ?? 0} pessoa(s) adicionada(s).`
-            : result.error || 'Falha ao criar o grupo'
+            ? t('Grupo criado: {name}. {count} pessoa(s) adicionada(s).', { name: result.title || input.text || '', count: result.sent ?? 0 })
+            : result.error || t('Falha ao criar o grupo')
           : result.ok
-            ? `Pronto: ${result.sent ?? 0} enviada(s)${result.failed ? `, ${result.failed} falha(s)` : ''}.`
-            : result.error || 'Falha na ação'
+            ? result.failed
+              ? t('Pronto: {sent} enviada(s), {failed} falha(s).', { sent: result.sent ?? 0, failed: result.failed })
+              : t('Pronto: {sent} enviada(s).', { sent: result.sent ?? 0 })
+            : result.error || t('Falha na ação')
       const contactId = input.contactIds[0]
       if (result.ok && contactId && (input.type === 'pinmsg' || input.type === 'unpinmsg')) {
         let ids = input.messageIds?.filter(Boolean) ?? []
@@ -565,7 +568,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       description: res.description || '',
       phone: res.phone || '',
       muted: Boolean(res.muted),
-      disappearing: res.disappearing || 'Desligadas',
+      disappearing: res.disappearing || t('Desligadas'),
       media: res.media || 0,
       links: res.links || 0,
       docs: res.docs || 0,
@@ -671,20 +674,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const reportChat = useCallback(async (contactId: string) => {
     const res = await request<{ ok?: boolean; message?: string; error?: string }>('report', { contactId })
-    if (!res.ok) throw new Error(res.error || 'Falha ao denunciar')
-    return res.message || 'Denúncia enviada.'
+    if (!res.ok) throw new Error(res.error || t('Falha ao denunciar'))
+    return res.message || t('Denúncia enviada.')
   }, [])
 
   const openNumber = useCallback(async (phone: string) => {
     const res = await request<{ ok?: boolean; contact?: Contact; error?: string }>('open-number', { phone })
-    if (!res.ok || !res.contact) throw new Error(res.error || 'Falha ao abrir o número')
+    if (!res.ok || !res.contact) throw new Error(res.error || t('Falha ao abrir o número'))
     setActiveContactIdState(res.contact.id)
     return res.contact
   }, [])
 
   const fetchMedia = useCallback(async (contactId: string, messageId: string) => {
     const res = await request<{ ok?: boolean; media?: string; error?: string }>('fetch-media', { contactId, messageId })
-    if (!res.ok || !res.media) throw new Error(res.error || 'Falha ao baixar')
+    if (!res.ok || !res.media) throw new Error(res.error || t('Falha ao baixar'))
     setMessagesByContact((prev) => {
       const list = prev[contactId] ?? []
       return {
@@ -702,13 +705,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const exportFull = useCallback(async (contactId: string) => {
     const res = await request<{ ok?: boolean; messages?: ChatMessage[]; error?: string }>('export-full', { contactId }, 600000)
-    if (!res.ok) throw new Error(res.error || 'Falha ao exportar')
+    if (!res.ok) throw new Error(res.error || t('Falha ao exportar'))
     return res.messages ?? []
   }, [])
 
   const votePoll = useCallback(async (contactId: string, messageId: string, optionIds: number[]) => {
     const res = await request<{ poll?: Poll }>('poll-vote', { contactId, messageId, optionIds })
-    if (!res.ok) throw new Error(res.error || 'Não deu para votar')
+    if (!res.ok) throw new Error(res.error || t('Não deu para votar'))
     const poll = res.poll
     if (!poll) return
     setMessagesByContact((prev) => ({
@@ -719,7 +722,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const readMessageInfo = useCallback(async (messageId: string) => {
     const res = await request<{ ok?: boolean; delivered?: string[]; read?: string[]; error?: string }>('message-info', { messageId })
-    if (!res.ok) throw new Error(res.error || 'Falha ao abrir as informações')
+    if (!res.ok) throw new Error(res.error || t('Falha ao abrir as informações'))
     return { delivered: res.delivered ?? [], read: res.read ?? [] }
   }, [])
 
@@ -730,8 +733,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const postStatus = useCallback(async (text: string, file?: CommandFile) => {
     const res = await request<{ ok?: boolean; message?: string; error?: string }>('post-status', { text, file }, 180000)
-    if (!res.ok) throw new Error(res.error || 'Falha ao publicar')
-    return res.message || 'Status publicado.'
+    if (!res.ok) throw new Error(res.error || t('Falha ao publicar'))
+    return res.message || t('Status publicado.')
   }, [])
 
   const placeCall = useCallback(async (contactId: string, video: boolean) => {
@@ -740,8 +743,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const groupAction = useCallback(async (input: Parameters<Store['groupAction']>[0]) => {
     const res = await request<{ ok?: boolean; message?: string; error?: string }>('group-action', input)
-    if (!res.ok) throw new Error(res.error || 'Falha no grupo')
-    return res.message || 'Pronto.'
+    if (!res.ok) throw new Error(res.error || t('Falha no grupo'))
+    return res.message || t('Pronto.')
   }, [])
 
   const sendTyping = useCallback((contactId: string, on: boolean) => {

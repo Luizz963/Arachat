@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { COUNTRIES, formatInternational, formatNational, isCountry, phoneDigits, type CountryCode } from '../../server/phone.ts'
 import { DEMO, request } from '../api'
+import { language, t } from '../i18n'
 import type { Session } from '../session'
 import { PetSpider, shake, stillMotion, type SpiderHandle } from '../Spider'
 import { useStore } from '../store'
+import { LanguageSwitch } from './LanguageSwitch'
 
 /**
  * Sign-in, as designed on the "Centralizado" board: welcome → phone number → 6-digit code →
@@ -13,6 +15,15 @@ import { useStore } from '../store'
 type Step = 'welcome' | 'phone' | 'code' | 'profile'
 
 const RESEND_SECONDS = 45
+
+const COUNTRY_NAMES: Record<CountryCode, string> = { BR: t('Brasil'), PT: t('Portugal'), US: t('Estados Unidos') }
+
+/** The browser's country when we know it (en-US → US, pt-PT → PT), else Brazil, or the US in English. */
+function startingCountry(): CountryCode {
+  const region = (typeof navigator === 'undefined' ? '' : navigator.language).split('-')[1]?.toUpperCase() || ''
+  if (isCountry(region)) return region
+  return language() === 'en' ? 'US' : 'BR'
+}
 
 /** A field with its name on the border (the label floats over the top line). */
 function Field({ label, children, error }: { label: string; children: (id: string) => ReactNode; error?: string }) {
@@ -41,7 +52,7 @@ function squarePhoto(file: File): Promise<string> {
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error('Não deu para abrir essa imagem'))
+      reject(new Error(t('Não deu para abrir essa imagem')))
     }
     img.src = url
   })
@@ -59,7 +70,7 @@ function ChatIcon() {
 export function Login() {
   const { signIn } = useStore()
   const [step, setStep] = useState<Step>('welcome')
-  const [country, setCountry] = useState<CountryCode>('BR')
+  const [country, setCountry] = useState<CountryCode>(startingCountry)
   const [phone, setPhone] = useState('')
   const [remember, setRemember] = useState(true)
   const [fullPhone, setFullPhone] = useState('')
@@ -94,7 +105,7 @@ export function Login() {
     const res = await request<{ phone?: string; devCode?: string }>('auth:request-code', { country, phone }, 15_000)
     setBusy(false)
     if (!res.ok || !res.phone) {
-      setError(res.error || 'Não deu para mandar o código')
+      setError(res.error || t('Não deu para mandar o código'))
       return
     }
     setFullPhone(res.phone)
@@ -110,7 +121,7 @@ export function Login() {
     const res = await request('auth:verify', { phone: fullPhone, code: value }, 15_000)
     if (!res.ok) {
       setBusy(false)
-      setError(res.error || 'Código errado')
+      setError(res.error || t('Código errado'))
       shake(codeField.current)
       spider.current?.blink()
       return
@@ -128,7 +139,7 @@ export function Login() {
   async function finish() {
     if (busy) return
     if (!name.trim()) {
-      setError('Digite seu nome')
+      setError(t('Digite seu nome'))
       return
     }
     setBusy(true)
@@ -136,7 +147,7 @@ export function Login() {
     const res = await request('auth:profile', { name: session.name, about: session.about, photo: session.photo, phone: session.phone }, 15_000)
     setBusy(false)
     if (!res.ok) {
-      setError(res.error || 'Não deu para salvar o perfil')
+      setError(res.error || t('Não deu para salvar o perfil'))
       return
     }
     signIn(session, remember)
@@ -149,10 +160,11 @@ export function Login() {
           <>
             <PetSpider ref={spider} size={140} />
             <h1 className="login-brand">Arachat</h1>
-            <p>Suas conversas, com um assistente que faz as coisas por você.</p>
+            <p>{t('Suas conversas, com um assistente que faz as coisas por você.')}</p>
             <button type="button" className="login-main" onClick={() => go('phone')}>
-              Entrar com meu número
+              {t('Entrar com meu número')}
             </button>
+            <LanguageSwitch className="login-lang" />
           </>
         ) : null}
 
@@ -164,10 +176,10 @@ export function Login() {
             }}
           >
             <PetSpider ref={spider} size={88} />
-            <h1>Entre no Arachat</h1>
-            <p>Confirme o país e digite seu número de telefone.</p>
+            <h1>{t('Entre no Arachat')}</h1>
+            <p>{t('Confirme o país e digite seu número de telefone.')}</p>
             <div className="login-fields">
-              <Field label="País">
+              <Field label={t('País')}>
                 {(id) => (
                   <select
                     id={id}
@@ -181,13 +193,13 @@ export function Login() {
                   >
                     {Object.entries(COUNTRIES).map(([code, item]) => (
                       <option key={code} value={code}>
-                        {item.name} (+{item.dial})
+                        {COUNTRY_NAMES[code as CountryCode]} (+{item.dial})
                       </option>
                     ))}
                   </select>
                 )}
               </Field>
-              <Field label="Número de telefone" error={error}>
+              <Field label={t('Número de telefone')} error={error}>
                 {(id) => (
                   <input
                     id={id}
@@ -209,15 +221,15 @@ export function Login() {
               </Field>
               <label className="login-check">
                 <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
-                Continuar conectado neste aparelho
+                {t('Continuar conectado neste aparelho')}
               </label>
             </div>
-            {DEMO ? <p className="login-hint">Na demonstração, qualquer número com o tamanho certo serve.</p> : null}
+            {DEMO ? <p className="login-hint">{t('Na demonstração, qualquer número com o tamanho certo serve.')}</p> : null}
             <button type="submit" className="login-main" disabled={busy}>
-              {busy ? 'Enviando...' : 'Avançar'}
+              {busy ? t('Enviando...') : t('Avançar')}
             </button>
             <button type="button" className="login-back" onClick={() => go('welcome')}>
-              Voltar
+              {t('Voltar')}
             </button>
           </form>
         ) : null}
@@ -232,15 +244,15 @@ export function Login() {
             <PetSpider ref={spider} size={88} />
             <div className="login-number">
               <h1>{phoneLabel}</h1>
-              <button type="button" aria-label="Mudar o número" onClick={() => go('phone')}>
+              <button type="button" aria-label={t('Mudar o número')} onClick={() => go('phone')}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
                 </svg>
               </button>
             </div>
-            <p>Mandamos um SMS com o código. Digite os 6 números abaixo.</p>
+            <p>{t('Mandamos um SMS com o código. Digite os 6 números abaixo.')}</p>
             <div className="login-fields">
-              <Field label="Código" error={error}>
+              <Field label={t('Código')} error={error}>
                 {(id) => (
                   <input
                     id={id}
@@ -267,7 +279,7 @@ export function Login() {
               <div className="login-sms" role="status">
                 <ChatIcon />
                 <span>
-                  Ainda não há SMS de verdade. Seu código é <strong>{devCode.replace(/(\d{3})(\d{3})/, '$1 $2')}</strong>
+                  {t('Ainda não há SMS de verdade. Seu código é')} <strong>{devCode.replace(/(\d{3})(\d{3})/, '$1 $2')}</strong>
                 </span>
                 <button
                   type="button"
@@ -276,15 +288,15 @@ export function Login() {
                     void checkCode(devCode)
                   }}
                 >
-                  Usar
+                  {t('Usar')}
                 </button>
               </div>
             ) : null}
             {resendIn > 0 ? (
-              <span className="login-resend">Reenviar SMS em 0:{String(resendIn).padStart(2, '0')}</span>
+              <span className="login-resend">{t('Reenviar SMS em {time}', { time: `0:${String(resendIn).padStart(2, '0')}` })}</span>
             ) : (
               <button type="button" className="login-back" onClick={() => void sendCode()} disabled={busy}>
-                Reenviar SMS
+                {t('Reenviar SMS')}
               </button>
             )}
           </form>
@@ -297,7 +309,7 @@ export function Login() {
               void finish()
             }}
           >
-            <label className="login-photo" aria-label={photo ? 'Trocar a foto' : 'Adicionar foto'}>
+            <label className="login-photo" aria-label={photo ? t('Trocar a foto') : t('Adicionar foto')}>
               {photo ? (
                 <img src={photo} alt="" />
               ) : (
@@ -321,14 +333,14 @@ export function Login() {
                   if (!picked) return
                   squarePhoto(picked)
                     .then(setPhoto)
-                    .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Não deu para abrir essa imagem'))
+                    .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : t('Não deu para abrir essa imagem')))
                 }}
               />
             </label>
-            <h1>Seu perfil</h1>
-            <p>Coloque seu nome e uma foto. Quem conversa com você vai ver.</p>
+            <h1>{t('Seu perfil')}</h1>
+            <p>{t('Coloque seu nome e uma foto. Quem conversa com você vai ver.')}</p>
             <div className="login-fields">
-              <Field label="Nome" error={error}>
+              <Field label={t('Nome')} error={error}>
                 {(id) => (
                   <input
                     id={id}
@@ -336,7 +348,7 @@ export function Login() {
                     autoComplete="name"
                     autoFocus
                     maxLength={40}
-                    placeholder="Como você quer aparecer"
+                    placeholder={t('Como você quer aparecer')}
                     value={name}
                     onChange={(event) => {
                       setName(event.target.value)
@@ -345,12 +357,12 @@ export function Login() {
                   />
                 )}
               </Field>
-              <Field label="Recado (opcional)">
-                {(id) => <input id={id} type="text" maxLength={140} placeholder="Disponível" value={about} onChange={(event) => setAbout(event.target.value)} />}
+              <Field label={t('Recado (opcional)')}>
+                {(id) => <input id={id} type="text" maxLength={140} placeholder={t('Disponível')} value={about} onChange={(event) => setAbout(event.target.value)} />}
               </Field>
             </div>
             <button type="submit" className="login-main" disabled={busy}>
-              {busy ? 'Salvando...' : 'Pronto'}
+              {busy ? t('Salvando...') : t('Pronto')}
             </button>
           </form>
         ) : null}

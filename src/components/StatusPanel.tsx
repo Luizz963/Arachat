@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { t } from '../i18n'
 import type { Store } from '../messageActions'
 import type { CommandFile } from '../types'
 
@@ -45,16 +46,16 @@ export function StatusPanel({
       setFile(null)
       setStatuses(await loadStatuses())
     } catch (error) {
-      setNote(error instanceof Error ? error.message : 'Falha ao publicar')
+      setNote(error instanceof Error ? error.message : t('Falha ao publicar'))
     }
   }
 
   return (
     <aside className="status-panel">
       <header>
-        <strong>Status</strong>
+        <strong>{t('Status')}</strong>
         <button type="button" onClick={onClose}>
-          Fechar
+          {t('Fechar')}
         </button>
       </header>
       <form
@@ -63,9 +64,9 @@ export function StatusPanel({
           void publish()
         }}
       >
-        <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Texto do status" />
+        <input value={text} onChange={(event) => setText(event.target.value)} placeholder={t('Texto do status')} />
         <label className="text-btn">
-          Foto
+          {t('Foto')}
           <input
             type="file"
             accept="image/*"
@@ -76,19 +77,19 @@ export function StatusPanel({
               if (!picked) return
               readImage(picked)
                 .then(setFile)
-                .catch(() => setNote('Não deu para ler essa imagem.'))
+                .catch(() => setNote(t('Não deu para ler essa imagem.')))
             }}
           />
         </label>
         {file ? <img className="status-preview" src={`data:${file.mimetype};base64,${file.data}`} alt="" /> : null}
-        <button type="submit">Publicar</button>
+        <button type="submit">{t('Publicar')}</button>
       </form>
       {note ? <p>{note}</p> : null}
-      {statuses.length === 0 ? <p>Nenhum status carregado.</p> : null}
+      {statuses.length === 0 ? <p>{t('Nenhum status carregado.')}</p> : null}
       {statuses.map((item) => (
         <article key={item.id}>
           <strong>{item.name}</strong>
-          <span>{item.text || 'Status sem texto'}</span>
+          <span>{item.text || t('Status sem texto')}</span>
         </article>
       ))}
     </aside>

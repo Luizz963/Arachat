@@ -1,4 +1,5 @@
 import { formatClock, nameColorFor } from '../format'
+import { t } from '../i18n'
 import { captionOf } from '../messageText'
 import { Pop } from '../Spider'
 import type { ChatMessage, Contact, Participant } from '../types'
@@ -9,11 +10,11 @@ import { Ticks } from './Ticks'
 import { VoiceNote } from './VoiceNote'
 
 const FETCH_LABELS: Record<string, string> = {
-  audio: 'áudio',
-  video: 'vídeo',
-  document: 'documento',
-  sticker: 'figurinha',
-  image: 'foto',
+  audio: t('Baixar áudio'),
+  video: t('Baixar vídeo'),
+  document: t('Baixar documento'),
+  sticker: t('Baixar figurinha'),
+  image: t('Baixar foto'),
 }
 
 /** One message in the thread: text, media, poll, reactions, time and ticks. */
@@ -93,27 +94,27 @@ export function MessageBubble({
         </span>
       )}
       <div className={bubbleClass.filter(Boolean).join(' ')}>
-        {message.viaBlast ? <em className="blast-tag">via disparo</em> : null}
+        {message.viaBlast ? <em className="blast-tag">{t('via disparo')}</em> : null}
         {isGroup && groupStart && message.authorName && !message.fromMe ? (
           <button
             type="button"
             className="bubble-author"
             style={{ color: nameColorFor(message.authorId || message.authorName) }}
             onClick={() =>
-              message.authorId && onOpenAuthor({ id: message.authorId, name: message.authorName || 'Contato', phone: '' })
+              message.authorId && onOpenAuthor({ id: message.authorId, name: message.authorName || t('Contato'), phone: '' })
             }
           >
             {message.authorName}
           </button>
         ) : null}
-        {message.quote ? <div className="bubble-quote">{message.quote.text || 'mensagem'}</div> : null}
+        {message.quote ? <div className="bubble-quote">{message.quote.text || t('mensagem')}</div> : null}
         {message.starred ? <span className="star-mark">★</span> : null}
-        {sticker || photo ? <img src={message.media} alt={sticker ? 'Figurinha' : caption || 'Foto'} /> : null}
+        {sticker || photo ? <img src={message.media} alt={sticker ? t('Figurinha') : caption || t('Foto')} /> : null}
         {audio ? <VoiceNote src={message.media || ''} duration={message.duration} /> : null}
         {video ? <video controls preload="metadata" src={message.media} /> : null}
         {message.kind === 'document' ? (
-          <a className="doc-link" href={message.media || '#'} download={message.filename || message.text || 'documento'}>
-            {message.filename || message.text || 'Documento'}
+          <a className="doc-link" href={message.media || '#'} download={message.filename || message.text || t('documento')}>
+            {message.filename || message.text || t('Documento')}
           </a>
         ) : null}
         {message.poll ? <PollBubble poll={message.poll} onVote={onVote} /> : null}
@@ -125,7 +126,7 @@ export function MessageBubble({
         ) : null}
         {missingMedia ? (
           <button type="button" className="media-fetch" onClick={onFetchMedia}>
-            Baixar {FETCH_LABELS[message.kind!]}
+            {FETCH_LABELS[message.kind!]}
           </button>
         ) : null}
         {message.reactions?.length ? (

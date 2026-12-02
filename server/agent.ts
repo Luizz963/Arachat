@@ -1,6 +1,7 @@
 import http from 'node:http'
 import https from 'node:https'
 import tls from 'node:tls'
+import { serverLanguage, t } from './i18n.ts'
 import { currentKey, GEMINI_MODEL, GEMINI_URL, loadEnvFile, previewEnv, type AiSettingsInput, type AiSettingsView, type Env } from './ai-settings.ts'
 
 export type AgentDecision =
@@ -44,7 +45,7 @@ function parseDecision(raw: string): AgentDecision | null {
   }
   if (data.kind === 'answer') {
     const text = String(data.text || '').trim().slice(0, 500)
-    return { kind: 'answer', text: text || 'Não posso ajudar com isso.' }
+    return { kind: 'answer', text: text || t('Não posso ajudar com isso.') }
   }
   if (data.kind === 'action' && data.action && ACTIONS.has(data.action)) {
     const contacts = Array.isArray(data.contacts) ? data.contacts.map((item) => String(item)).filter(Boolean).slice(0, 8) : []
@@ -105,29 +106,29 @@ export async function withStatus(view: AiSettingsView, env: Env = process.env) {
 export async function testAiSettings(input: AiSettingsInput): Promise<{ ok: true; model: string } | { ok: false; error: string }> {
   loadEnvFile()
   const preview = previewEnv(input, process.env)
-  if (!preview.env) return { ok: false, error: preview.error || 'Configuração inválida' }
-  if (input.provider === 'off') return { ok: false, error: 'A IA está desligada. Os comandos continuam funcionando sem ela.' }
+  if (!preview.env) return { ok: false, error: preview.error || t('Configuração inválida') }
+  if (input.provider === 'off') return { ok: false, error: t('A IA está desligada. Os comandos continuam funcionando sem ela.') }
   const target = await endpointFor(preview.env)
   if (!target) {
     return {
       ok: false,
       error:
         input.provider === 'ollama'
-          ? 'O Ollama não respondeu neste computador. Abra o Ollama e baixe um modelo (ex.: ollama pull llama3.2).'
-          : 'Falta a chave ou o endereço do serviço.',
+          ? t('O Ollama não respondeu neste computador. Abra o Ollama e baixe um modelo (ex.: ollama pull llama3.2).')
+          : t('Falta a chave ou o endereço do serviço.'),
     }
   }
   try {
     await complete(target, 'Responda só com a palavra: ok', 'Teste de conexão')
     return { ok: true, model: target.model }
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : 'O modelo não respondeu' }
+    return { ok: false, error: error instanceof Error ? error.message : t('O modelo não respondeu') }
   }
 }
 
 export async function decide(ctx: AgentContext): Promise<{ ok: true; decision: AgentDecision } | { ok: false; missing?: boolean; error: string }> {
   const target = await endpoint()
-  if (!target) return { ok: false, missing: true, error: 'Sem modelo configurado' }
+  if (!target) return { ok: false, missing: true, error: t('Sem modelo configurado') }
   const names = (ctx.contacts || []).slice(0, 80).map((item) => `${item.name}${item.group ? ' (grupo)' : ''}`)
   const recent = (ctx.recent || [])
     .slice(-6)
@@ -141,8 +142,12 @@ export async function decide(ctx: AgentContext): Promise<{ ok: true; decision: A
     'create-group: text é o nome do grupo e contacts são as outras pessoas. O usuário já entra.',
     'send e reply: text é a mensagem. mute: detail é 8h, 1w ou forever. pin favorita a conversa.',
     'Use só nomes que estejam na lista.',
-  ].join('\n')
-  const now = new Intl.DateTimeFormat('pt-BR', {
+    // The app can be in English: the request and the answer then are too.
+    serverLanguage() === 'en' ? 'O usuário escreve em inglês: o "text" das respostas e das mensagens vai em inglês. Se não puder ajudar, responda "I can\'t help with that.".' : '',
+  ]
+    .filter(Boolean)
+    .join('\n')
+  const now = new Intl.DateTimeFormat(serverLanguage() === 'en' ? 'en-US' : 'pt-BR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -161,10 +166,10 @@ export async function decide(ctx: AgentContext): Promise<{ ok: true; decision: A
   try {
     const content = await complete(target, system, user)
     const decision = parseDecision(content)
-    if (!decision) return { ok: false, error: 'O modelo não devolveu uma decisão válida' }
+    if (!decision) return { ok: false, error: t('O modelo não devolveu uma decisão válida') }
     return { ok: true, decision }
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'O modelo não respondeu'
+    const message = error instanceof Error ? error.message : t('O modelo não respondeu')
     console.error('[arachat] modelo', message)
     return { ok: false, error: message }
   }
@@ -188,7 +193,7 @@ function postJson(url: string, headers: Record<string, string>, body: string) {
         res.on('end', () => resolve({ status: res.statusCode || 0, text: Buffer.concat(chunks).toString('utf8') }))
       },
     )
-    req.setTimeout(45000, () => req.destroy(new Error('O modelo demorou demais')))
+    req.setTimeout(45000, () => req.destroy(new Error(t('O modelo demorou demais'))))
     req.on('error', reject)
     req.end(body)
   })
@@ -201,7 +206,7 @@ function sleep(ms: number) {
 async function complete(target: { url: string; key: string; model: string }, system: string, user: string) {
   const gemini = target.key.startsWith('AQ.') || target.url.includes('generativelanguage.googleapis.com')
   const models = gemini ? [...new Set([target.model, 'gemini-3.5-flash-lite', 'gemini-3.6-flash'])] : [target.model]
-  let last = 'O modelo não respondeu'
+  let last = t('O modelo não respondeu')
   for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -232,7 +237,7 @@ async function complete(target: { url: string; key: string; model: string }, sys
             )
         const raw = response.text
         if (response.status === 429 || response.status === 503) {
-          last = 'O modelo está cheio. Tente de novo em alguns segundos.'
+          last = t('O modelo está cheio. Tente de novo em alguns segundos.')
           await sleep(1200)
           continue
         }
@@ -244,7 +249,7 @@ async function complete(target: { url: string; key: string; model: string }, sys
           } catch {
             detail = ''
           }
-          const message = detail ? `O modelo recusou: ${detail.slice(0, 180)}` : 'O modelo não respondeu'
+          const message = detail ? t('O modelo recusou: {detail}', { detail: detail.slice(0, 180) }) : t('O modelo não respondeu')
           if (/no longer available|not found|is not supported/i.test(detail)) {
             last = message
             break
@@ -258,7 +263,7 @@ async function complete(target: { url: string; key: string; model: string }, sys
         const body = JSON.parse(raw) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
         return body.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('') || ''
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'O modelo não respondeu'
+        const message = error instanceof Error ? error.message : t('O modelo não respondeu')
         if (message !== 'O modelo demorou demais') throw error
         last = message
       }

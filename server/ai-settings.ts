@@ -5,6 +5,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { t } from './i18n.ts'
 
 export const ENV_FILE = fileURLToPath(new URL('../.env', import.meta.url))
 export const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai'
@@ -76,13 +77,13 @@ function clean(value: unknown, max: number) {
 
 function cleanUrl(value: unknown) {
   const raw = clean(value, 300).replace(/\/+$/, '')
-  if (!raw) return { url: '', error: 'Digite o endereço do serviço (URL).' }
+  if (!raw) return { url: '', error: t('Digite o endereço do serviço (URL).') }
   try {
     const parsed = new URL(raw)
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('protocol')
     return { url: raw, error: '' }
   } catch {
-    return { url: '', error: 'Endereço inválido. Use algo como https://api.exemplo.com/v1' }
+    return { url: '', error: t('Endereço inválido. Use algo como https://api.exemplo.com/v1') }
   }
 }
 
@@ -107,7 +108,7 @@ export function planAiSettings(input: AiSettingsInput, env: Env): { updates: Par
       const keyIsGoogles = !baseBefore || isGeminiUrl(baseBefore)
       const keep = (before === 'gemini' || before === 'off') && keyIsGoogles ? oldKey : ''
       const finalKey = key || keep
-      if (!finalKey) return { updates: {}, error: 'Cole a sua chave do Gemini.' }
+      if (!finalKey) return { updates: {}, error: t('Cole a sua chave do Gemini.') }
       return {
         updates: { CHAT_AI: '', CHAT_API_KEY: finalKey, GEMINI_API_KEY: '', CHAT_BASE_URL: GEMINI_URL, CHAT_MODEL: model || GEMINI_MODEL },
       }
@@ -117,14 +118,14 @@ export function planAiSettings(input: AiSettingsInput, env: Env): { updates: Par
     case 'custom': {
       const { url, error } = cleanUrl(input.baseUrl)
       if (error) return { updates: {}, error }
-      if (!model) return { updates: {}, error: 'Digite o nome do modelo.' }
+      if (!model) return { updates: {}, error: t('Digite o nome do modelo.') }
       const sameService = (before === 'custom' || before === 'off') && clean(env.CHAT_BASE_URL, 300).replace(/\/+$/, '') === url
       return {
         updates: { CHAT_AI: '', CHAT_API_KEY: key || (sameService ? oldKey : ''), GEMINI_API_KEY: '', CHAT_BASE_URL: url, CHAT_MODEL: model },
       }
     }
     default:
-      return { updates: {}, error: 'Escolha uma opção de IA.' }
+      return { updates: {}, error: t('Escolha uma opção de IA.') }
   }
 }
 

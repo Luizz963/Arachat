@@ -4,7 +4,7 @@ import { stopChats } from '../server/chats.ts'
 import { createDemoSocket } from '../src/demo/socket.ts'
 
 // The online demo runs the chat server inside the page. This drives it the way the app does.
-const socket = createDemoSocket()
+const socket = createDemoSocket('pt')
 
 after(() => stopChats())
 

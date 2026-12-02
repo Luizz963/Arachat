@@ -1,6 +1,7 @@
 // The chat side of the server, with nothing that needs Node: the real server (index.ts) runs it
 // for each Socket.IO connection, and the browser demo (src/demo/socket.ts) runs it in the page.
 import { requestCode, verifyCode } from './auth.ts'
+import { t } from './i18n.ts'
 import type { CommandAction, CommandFile } from './types.ts'
 import {
   chatEvents,
@@ -75,17 +76,17 @@ export function registerChatHandlers(socket: ClientSocket) {
       ack,
     ) => {
       try {
-        if (!contactId || !text?.trim()) throw new Error('Mensagem vazia')
+        if (!contactId || !text?.trim()) throw new Error(t('Mensagem vazia'))
         const message = await sendText(
           contactId,
           text.trim(),
           false,
-          quotedMessageId ? { id: quotedMessageId, text: quoteText || 'mensagem' } : undefined,
+          quotedMessageId ? { id: quotedMessageId, text: quoteText || t('mensagem') } : undefined,
           mentions ?? [],
         )
         ack?.({ ok: true, message })
       } catch (error) {
-        ack?.({ ok: false, error: errorText(error, 'Falha ao enviar') })
+        ack?.({ ok: false, error: errorText(error, t('Falha ao enviar')) })
       }
     },
   )
@@ -102,24 +103,24 @@ export function registerChatHandlers(socket: ClientSocket) {
       ack,
     ) => {
       try {
-        if (!payload?.contactId || !payload.file || !payload.kind) throw new Error('Arquivo inválido')
+        if (!payload?.contactId || !payload.file || !payload.kind) throw new Error(t('Arquivo inválido'))
         const message = await sendChatFile(payload.contactId, payload.file, payload.kind, payload.caption || '')
         ack?.({ ok: true, message })
       } catch (error) {
         console.error('[arachat] falha ao enviar arquivo', error)
-        ack?.({ ok: false, error: errorText(error, 'Falha ao enviar arquivo') })
+        ack?.({ ok: false, error: errorText(error, t('Falha ao enviar arquivo')) })
       }
     },
   )
 
   socket.on('load-earlier', async ({ contactId, before }: { contactId?: string; before?: number }, ack) => {
     try {
-      if (!contactId || !before) throw new Error('Nada para carregar')
+      if (!contactId || !before) throw new Error(t('Nada para carregar'))
       const messages = await loadEarlier(contactId, before)
       socket.emit('thread', { contactId, messages })
       ack?.({ ok: true, messages })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Falha ao carregar') })
+      ack?.({ ok: false, error: errorText(error, t('Falha ao carregar')) })
     }
   })
 
@@ -127,12 +128,12 @@ export function registerChatHandlers(socket: ClientSocket) {
     'blast',
     async ({ contactIds, template }: { contactIds?: string[]; template?: string }, ack) => {
       try {
-        if (!contactIds?.length) throw new Error('Selecione pelo menos um contato')
-        if (!template?.trim()) throw new Error('Digite a mensagem padrão')
+        if (!contactIds?.length) throw new Error(t('Selecione pelo menos um contato'))
+        if (!template?.trim()) throw new Error(t('Digite a mensagem padrão'))
         const result = await sendBlast(contactIds, template.trim())
         ack?.({ ok: true, ...result })
       } catch (error) {
-        ack?.({ ok: false, error: errorText(error, 'Falha no disparo') })
+        ack?.({ ok: false, error: errorText(error, t('Falha no disparo')) })
       }
     },
   )
@@ -150,7 +151,7 @@ export function registerChatHandlers(socket: ClientSocket) {
       ack,
     ) => {
       try {
-        if (!payload?.type) throw new Error('Escolha uma ação')
+        if (!payload?.type) throw new Error(t('Escolha uma ação'))
         const result = await runCommand({
           type: payload.type,
           contactIds: payload.contactIds ?? [],
@@ -161,18 +162,18 @@ export function registerChatHandlers(socket: ClientSocket) {
         ack?.({ ok: true, ...result })
       } catch (error) {
         console.error('[arachat] ação', error instanceof Error ? error.message : error)
-        ack?.({ ok: false, error: errorText(error, 'Falha na ação') })
+        ack?.({ ok: false, error: errorText(error, t('Falha na ação')) })
       }
     },
   )
 
   socket.on('profile', async ({ contactId }: { contactId?: string }, ack) => {
     try {
-      if (!contactId) throw new Error('Conversa inválida')
+      if (!contactId) throw new Error(t('Conversa inválida'))
       const info = await loadProfile(contactId)
       ack?.({ ok: true, ...info })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Falha ao abrir os dados') })
+      ack?.({ ok: false, error: errorText(error, t('Falha ao abrir os dados')) })
     }
   })
 
@@ -204,7 +205,7 @@ export function registerChatHandlers(socket: ClientSocket) {
       console.log(`[arachat] Código para ${request.phone}: ${request.code}`)
       ack?.({ ok: true, phone: request.phone, devCode: request.code })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Número inválido') })
+      ack?.({ ok: false, error: errorText(error, t('Número inválido')) })
     }
   })
 
@@ -213,7 +214,7 @@ export function registerChatHandlers(socket: ClientSocket) {
       const verified = verifyCode(phone || '', code || '')
       ack?.({ ok: true, ...verified })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Código errado') })
+      ack?.({ ok: false, error: errorText(error, t('Código errado')) })
     }
   })
 
@@ -223,7 +224,7 @@ export function registerChatHandlers(socket: ClientSocket) {
       const me = setMyProfile(input || {})
       ack?.({ ok: true, me })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Não deu para salvar o perfil') })
+      ack?.({ ok: false, error: errorText(error, t('Não deu para salvar o perfil')) })
     }
   })
 
@@ -246,17 +247,17 @@ export function registerChatHandlers(socket: ClientSocket) {
       const contact = await openNumber(phone || '')
       ack?.({ ok: true, contact })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Falha ao abrir o número') })
+      ack?.({ ok: false, error: errorText(error, t('Falha ao abrir o número')) })
     }
   })
 
   socket.on('fetch-media', async ({ contactId, messageId }: { contactId?: string; messageId?: string }, ack) => {
     try {
-      if (!contactId || !messageId) throw new Error('Mensagem inválida')
+      if (!contactId || !messageId) throw new Error(t('Mensagem inválida'))
       const media = await fetchMessageMedia(contactId, messageId)
       ack?.({ ok: true, media })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Falha ao baixar') })
+      ack?.({ ok: false, error: errorText(error, t('Falha ao baixar')) })
     }
   })
 
@@ -265,26 +266,26 @@ export function registerChatHandlers(socket: ClientSocket) {
       const hits = await searchMessages(query || '')
       ack?.({ ok: true, hits })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Falha na pesquisa'), hits: [] })
+      ack?.({ ok: false, error: errorText(error, t('Falha na pesquisa')), hits: [] })
     }
   })
 
   socket.on('export-full', async ({ contactId }: { contactId?: string }, ack) => {
     try {
-      if (!contactId) throw new Error('Conversa inválida')
+      if (!contactId) throw new Error(t('Conversa inválida'))
       const messages = await exportHistory(contactId)
       ack?.({ ok: true, messages })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Falha ao exportar') })
+      ack?.({ ok: false, error: errorText(error, t('Falha ao exportar')) })
     }
   })
 
   socket.on('message-info', async ({ messageId }: { messageId?: string }, ack) => {
     try {
-      if (!messageId) throw new Error('Mensagem inválida')
+      if (!messageId) throw new Error(t('Mensagem inválida'))
       ack?.({ ok: true, ...(await messageInfo(messageId)) })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Falha ao abrir as informações') })
+      ack?.({ ok: false, error: errorText(error, t('Falha ao abrir as informações')) })
     }
   })
 
@@ -292,20 +293,20 @@ export function registerChatHandlers(socket: ClientSocket) {
     'poll-vote',
     async ({ contactId, messageId, optionIds }: { contactId?: string; messageId?: string; optionIds?: number[] }, ack) => {
       try {
-        if (!contactId || !messageId || !Array.isArray(optionIds)) throw new Error('Voto inválido')
+        if (!contactId || !messageId || !Array.isArray(optionIds)) throw new Error(t('Voto inválido'))
         ack?.({ ok: true, poll: await votePoll(contactId, messageId, optionIds.map(Number)) })
       } catch (error) {
-        ack?.({ ok: false, error: errorText(error, 'Não deu para votar') })
+        ack?.({ ok: false, error: errorText(error, t('Não deu para votar')) })
       }
     },
   )
 
   socket.on('report', async ({ contactId }: { contactId?: string }, ack) => {
     try {
-      if (!contactId) throw new Error('Conversa inválida')
+      if (!contactId) throw new Error(t('Conversa inválida'))
       ack?.({ ok: true, message: await reportChat(contactId) })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Falha ao denunciar') })
+      ack?.({ ok: false, error: errorText(error, t('Falha ao denunciar')) })
     }
   })
 
@@ -313,7 +314,7 @@ export function registerChatHandlers(socket: ClientSocket) {
     try {
       ack?.({ ok: true, items: await listStatuses() })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Falha ao carregar status'), items: [] })
+      ack?.({ ok: false, error: errorText(error, t('Falha ao carregar status')), items: [] })
     }
   })
 
@@ -323,18 +324,18 @@ export function registerChatHandlers(socket: ClientSocket) {
       try {
         ack?.({ ok: true, message: await postStatus(text || '', file) })
       } catch (error) {
-        ack?.({ ok: false, error: errorText(error, 'Falha ao publicar') })
+        ack?.({ ok: false, error: errorText(error, t('Falha ao publicar')) })
       }
     },
   )
 
   socket.on('call', async ({ contactId, video }: { contactId?: string; video?: boolean }, ack) => {
     try {
-      if (!contactId) throw new Error('Escolha a conversa')
+      if (!contactId) throw new Error(t('Escolha a conversa'))
       const call = await startCall(contactId, Boolean(video))
       ack?.({ ok: true, ...call })
     } catch (error) {
-      ack?.({ ok: false, error: errorText(error, 'Falha na chamada') })
+      ack?.({ ok: false, error: errorText(error, t('Falha na chamada')) })
     }
   })
 
@@ -351,7 +352,7 @@ export function registerChatHandlers(socket: ClientSocket) {
       ack,
     ) => {
       try {
-        if (!payload?.contactId || !payload.action) throw new Error('Ação inválida')
+        if (!payload?.contactId || !payload.action) throw new Error(t('Ação inválida'))
         const message = await groupAction({
           contactId: payload.contactId,
           action: payload.action,
@@ -361,7 +362,7 @@ export function registerChatHandlers(socket: ClientSocket) {
         })
         ack?.({ ok: true, message })
       } catch (error) {
-        ack?.({ ok: false, error: errorText(error, 'Falha no grupo') })
+        ack?.({ ok: false, error: errorText(error, t('Falha no grupo')) })
       }
     },
   )

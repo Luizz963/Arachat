@@ -1,6 +1,7 @@
 // Small actions on one message, shared by the selection bar and the right-click menu.
 import type { useStore } from './store'
 import type { ChatMessage } from './types'
+import { t } from './i18n'
 
 export type Store = ReturnType<typeof useStore>
 
@@ -12,7 +13,7 @@ export function downloadMessage(message: ChatMessage, fetchMedia: Store['fetchMe
   }
   const link = document.createElement('a')
   link.href = message.media
-  link.download = message.filename || 'arquivo'
+  link.download = message.filename || t('arquivo')
   link.click()
 }
 
@@ -20,12 +21,15 @@ export function downloadMessage(message: ChatMessage, fetchMedia: Store['fetchMe
 export async function receiptNote(messageId: string, readMessageInfo: Store['readMessageInfo']) {
   try {
     const info = await readMessageInfo(messageId)
-    return `Lida: ${info.read.join(', ') || 'ninguém'} · Entregue: ${info.delivered.join(', ') || 'ninguém'}`
+    return t('Lida: {read} · Entregue: {delivered}', {
+      read: info.read.join(', ') || t('ninguém'),
+      delivered: info.delivered.join(', ') || t('ninguém'),
+    })
   } catch (error) {
-    return error instanceof Error ? error.message : 'Sem informações'
+    return error instanceof Error ? error.message : t('Sem informações')
   }
 }
 
 export function replyPreview(message: ChatMessage) {
-  return (message.text || message.kind || 'mensagem').slice(0, 80)
+  return (message.text || message.kind || t('mensagem')).slice(0, 80)
 }

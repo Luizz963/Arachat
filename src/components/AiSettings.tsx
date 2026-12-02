@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { request, socket } from '../api'
+import { t } from '../i18n'
 import { CloseIcon } from '../icons'
 
 export type AiProvider = 'off' | 'gemini' | 'ollama' | 'custom'
@@ -9,12 +10,12 @@ export type AiSettingsView = { provider: AiProvider; model: string; baseUrl: str
 const GEMINI_KEY_PAGE = 'https://aistudio.google.com/apikey'
 
 export function aiLabel(settings: AiSettingsView | null) {
-  if (!settings) return 'IA'
-  if (settings.provider === 'off') return 'IA desligada'
-  if (settings.provider === 'gemini') return settings.hasKey ? 'IA: Gemini' : 'IA: falta a chave'
+  if (!settings) return t('IA')
+  if (settings.provider === 'off') return t('IA desligada')
+  if (settings.provider === 'gemini') return settings.hasKey ? t('IA: Gemini') : t('IA: falta a chave')
   // With nothing set up the app only looks for Ollama, so say "Sem IA" unless it really answered.
-  if (settings.provider === 'ollama') return settings.ready ? 'IA: Ollama' : 'Sem IA'
-  return 'IA: outro serviço'
+  if (settings.provider === 'ollama') return settings.ready ? t('IA: Ollama') : t('Sem IA')
+  return t('IA: outro serviço')
 }
 
 /** Which option the dialog opens on: "Sem IA" when Ollama is only a guess that didn't answer. */
@@ -44,10 +45,10 @@ export function useAiSettings() {
 }
 
 const OPTIONS: { id: AiProvider; title: string; text: string }[] = [
-  { id: 'off', title: 'Sem IA', text: 'Só as regras do app. Rápido, grátis, e nada sai do seu computador.' },
-  { id: 'gemini', title: 'Gemini (Google)', text: 'Entende pedidos mais livres. Precisa de uma chave do Google AI Studio.' },
-  { id: 'ollama', title: 'Ollama (neste computador)', text: 'Grátis e privado. Precisa do Ollama instalado e de um computador mais forte.' },
-  { id: 'custom', title: 'Outro serviço', text: 'Qualquer serviço compatível com a API da OpenAI.' },
+  { id: 'off', title: t('Sem IA'), text: t('Só as regras do app. Rápido, grátis, e nada sai do seu computador.') },
+  { id: 'gemini', title: 'Gemini (Google)', text: t('Entende pedidos mais livres. Precisa de uma chave do Google AI Studio.') },
+  { id: 'ollama', title: t('Ollama (neste computador)'), text: t('Grátis e privado. Precisa do Ollama instalado e de um computador mais forte.') },
+  { id: 'custom', title: t('Outro serviço'), text: t('Qualquer serviço compatível com a API da OpenAI.') },
 ]
 
 type Note = { kind: 'ok' | 'error'; text: string } | null
@@ -101,7 +102,7 @@ export function AiSettingsDialog({
     setNote(null)
     const res = await request<{ model?: string }>('ai-settings:test', form, 150_000)
     setBusy(null)
-    setNote(res.ok ? { kind: 'ok', text: `Funcionou! Modelo: ${res.model}.` } : { kind: 'error', text: res.error || 'Não funcionou.' })
+    setNote(res.ok ? { kind: 'ok', text: t('Funcionou! Modelo: {model}.', { model: res.model ?? '' }) } : { kind: 'error', text: res.error || t('Não funcionou.') })
   }
 
   async function save() {
@@ -110,7 +111,7 @@ export function AiSettingsDialog({
     const res = await request<{ settings?: AiSettingsView }>('ai-settings:save', form, 15_000)
     setBusy(null)
     if (!res.ok || !res.settings) {
-      setNote({ kind: 'error', text: res.error || 'Não deu para salvar.' })
+      setNote({ kind: 'error', text: res.error || t('Não deu para salvar.') })
       return
     }
     onSaved(res.settings)
@@ -118,18 +119,18 @@ export function AiSettingsDialog({
   }
 
   async function eraseKey() {
-    if (!window.confirm('Apagar a chave salva neste computador? A IA fica desligada.')) return
+    if (!window.confirm(t('Apagar a chave salva neste computador? A IA fica desligada.'))) return
     setBusy('save')
     const res = await request<{ settings?: AiSettingsView }>('ai-settings:save', { clearKey: true }, 15_000)
     setBusy(null)
     if (!res.ok || !res.settings) {
-      setNote({ kind: 'error', text: res.error || 'Não deu para apagar.' })
+      setNote({ kind: 'error', text: res.error || t('Não deu para apagar.') })
       return
     }
     onSaved(res.settings)
     setProvider('off')
     setKey('')
-    setNote({ kind: 'ok', text: 'Chave apagada. A IA está desligada.' })
+    setNote({ kind: 'ok', text: t('Chave apagada. A IA está desligada.') })
   }
 
   const needsKey = provider === 'gemini' || provider === 'custom'
@@ -145,18 +146,17 @@ export function AiSettingsDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="ai-head">
-          <strong id="ai-title">Inteligência artificial</strong>
-          <button type="button" className="icon-btn ai-close" aria-label="Fechar" onClick={onClose}>
+          <strong id="ai-title">{t('Inteligência artificial')}</strong>
+          <button type="button" className="icon-btn ai-close" aria-label={t('Fechar')} onClick={onClose}>
             <CloseIcon size={14} />
           </button>
         </div>
         <p className="ai-intro">
-          Os comandos normais (tipo <code>manda oi pra Ana</code>) funcionam sem IA. A IA só entra quando o app não entende o
-          pedido.
+          {t('Os comandos normais (tipo “manda oi pra Ana”) funcionam sem IA. A IA só entra quando o app não entende o pedido.')}
         </p>
 
         <fieldset className="ai-options">
-          <legend className="sr-only">Qual IA usar</legend>
+          <legend className="sr-only">{t('Qual IA usar')}</legend>
           {OPTIONS.map((option) => (
             <label key={option.id} className={`ai-option ${provider === option.id ? 'is-on' : ''}`}>
               <input type="radio" name="ai-provider" checked={provider === option.id} onChange={() => pick(option.id)} />
@@ -170,11 +170,11 @@ export function AiSettingsDialog({
 
         {provider === 'custom' ? (
           <label className="ai-field">
-            <span>Endereço do serviço</span>
+            <span>{t('Endereço do serviço')}</span>
             <input
               value={baseUrl}
               onChange={(event) => setBaseUrl(event.target.value)}
-              placeholder="https://api.exemplo.com/v1"
+              placeholder={t('https://api.exemplo.com/v1')}
               spellCheck={false}
               autoComplete="off"
             />
@@ -184,10 +184,10 @@ export function AiSettingsDialog({
         {needsKey ? (
           <label className="ai-field">
             <span>
-              Chave da API {provider === 'custom' ? '(se o serviço pedir)' : ''}
+              {t('Chave da API')} {provider === 'custom' ? t('(se o serviço pedir)') : ''}
               {provider === 'gemini' ? (
                 <a href={GEMINI_KEY_PAGE} target="_blank" rel="noreferrer">
-                  Criar uma chave
+                  {t('Criar uma chave')}
                 </a>
               ) : null}
             </span>
@@ -196,12 +196,12 @@ export function AiSettingsDialog({
                 type={showKey ? 'text' : 'password'}
                 value={key}
                 onChange={(event) => setKey(event.target.value)}
-                placeholder={keepingKey ? `Chave salva (${settings?.keyHint}). Deixe vazio para manter.` : 'Cole a chave aqui'}
+                placeholder={keepingKey ? t('Chave salva ({hint}). Deixe vazio para manter.', { hint: settings?.keyHint ?? '' }) : t('Cole a chave aqui')}
                 spellCheck={false}
                 autoComplete="off"
               />
               <button type="button" onClick={() => setShowKey((value) => !value)}>
-                {showKey ? 'Ocultar' : 'Mostrar'}
+                {showKey ? t('Ocultar') : t('Mostrar')}
               </button>
             </span>
           </label>
@@ -209,7 +209,7 @@ export function AiSettingsDialog({
 
         {provider !== 'off' ? (
           <label className="ai-field">
-            <span>Modelo {provider === 'custom' ? '' : '(opcional)'}</span>
+            <span>{provider === 'custom' ? t('Modelo') : t('Modelo (opcional)')}</span>
             <input
               value={model}
               onChange={(event) => setModel(event.target.value)}
@@ -217,8 +217,8 @@ export function AiSettingsDialog({
                 provider === 'gemini'
                   ? 'gemini-3.5-flash-lite'
                   : provider === 'ollama'
-                    ? 'Vazio: usa o primeiro modelo instalado'
-                    : 'Nome do modelo no serviço'
+                    ? t('Vazio: usa o primeiro modelo instalado')
+                    : t('Nome do modelo no serviço')
               }
               spellCheck={false}
               autoComplete="off"
@@ -226,12 +226,12 @@ export function AiSettingsDialog({
           </label>
         ) : null}
 
-        {keyWillBeErased ? <p className="ai-warn">A chave do Gemini salva será apagada ao salvar.</p> : null}
+        {keyWillBeErased ? <p className="ai-warn">{t('A chave do Gemini salva será apagada ao salvar.')}</p> : null}
 
         <p className="confirm-note">
           {provider === 'off' || provider === 'ollama'
-            ? 'Nada sai do seu computador.'
-            : 'A chave fica só neste computador, no arquivo .env. Quando a IA é usada, o seu pedido, os nomes dos contatos e as últimas 6 mensagens da conversa aberta vão para o serviço escolhido.'}
+            ? t('Nada sai do seu computador.')
+            : t('A chave fica só neste computador, no arquivo .env. Quando a IA é usada, o seu pedido, os nomes dos contatos e as últimas 6 mensagens da conversa aberta vão para o serviço escolhido.')}
         </p>
 
         {note ? (
@@ -243,16 +243,16 @@ export function AiSettingsDialog({
         <div className="confirm-actions ai-actions">
           {settings?.hasKey ? (
             <button type="button" className="confirm-cancel ai-erase" onClick={() => void eraseKey()} disabled={busy !== null}>
-              Apagar chave
+              {t('Apagar chave')}
             </button>
           ) : null}
           {provider !== 'off' ? (
             <button type="button" className="confirm-cancel" onClick={() => void test()} disabled={busy !== null}>
-              {busy === 'test' ? 'Testando...' : 'Testar'}
+              {busy === 'test' ? t('Testando...') : t('Testar')}
             </button>
           ) : null}
           <button type="button" className="confirm-ok" onClick={() => void save()} disabled={busy !== null}>
-            {busy === 'save' ? 'Salvando...' : 'Salvar'}
+            {busy === 'save' ? t('Salvando...') : t('Salvar')}
           </button>
         </div>
       </div>

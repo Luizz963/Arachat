@@ -1,12 +1,13 @@
 import type { ChatMessage, CommandFile } from './types'
+import { t } from './i18n'
 
 /**
  * Turning message text into what the screen shows: captions, chat list previews and links.
  * No React here, so the tests can check it directly.
  */
 
-/** Words that stand in for a photo, audio... They aren't a caption the person wrote. */
-const MEDIA_LABELS = new Set(['Foto', 'Áudio', 'Vídeo', 'Figurinha', 'Documento'])
+/** Words that stand in for a photo, audio... They aren't a caption the person wrote (in either language). */
+const MEDIA_LABELS = new Set(['Foto', 'Áudio', 'Vídeo', 'Figurinha', 'Documento', 'Photo', 'Audio', 'Video', 'Sticker', 'Document'])
 
 const LINK_PATTERN = /((?:https?:\/\/|www\.)[^\s]+)/gi
 
@@ -26,10 +27,10 @@ export function captionOf(text: string) {
 export function previewOf(text: string, kind?: ChatMessage['kind']) {
   const caption = captionOf(text)
   if (caption) return caption
-  if (kind === 'image') return 'Foto'
-  if (kind === 'audio') return 'Áudio'
-  if (kind === 'video') return 'Vídeo'
-  if (kind === 'sticker') return 'Figurinha'
+  if (kind === 'image') return t('Foto')
+  if (kind === 'audio') return t('Áudio')
+  if (kind === 'video') return t('Vídeo')
+  if (kind === 'sticker') return t('Figurinha')
   return text
 }
 
@@ -37,7 +38,7 @@ export function previewOf(text: string, kind?: ChatMessage['kind']) {
 export function fileFromMedia(message: Pick<ChatMessage, 'media' | 'filename'>): CommandFile | null {
   const match = (message.media || '').match(/^data:([^;,]+);base64,(.+)$/)
   if (!match?.[1] || !match[2]) return null
-  return { name: message.filename || 'arquivo', mimetype: match[1], data: match[2] }
+  return { name: message.filename || t('arquivo'), mimetype: match[1], data: match[2] }
 }
 
 export type TextPart = { text: string } | { link: string; href: string }

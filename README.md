@@ -3,11 +3,11 @@
 [![Tests](https://github.com/Luizz963/Arachat/actions/workflows/test.yml/badge.svg)](https://github.com/Luizz963/Arachat/actions/workflows/test.yml)
 [![Demo](https://github.com/Luizz963/Arachat/actions/workflows/demo.yml/badge.svg)](https://github.com/Luizz963/Arachat/actions/workflows/demo.yml)
 
-A real-time messaging app with a built-in assistant: type what you want in plain Portuguese, like *"manda oi pra Ana"* or *"arquiva a conversa"*, and the app does it, always asking before anything is sent or deleted.
+A real-time messaging app with a built-in assistant: type what you want in plain English or Portuguese, like *"send hi to Ana"* or *"arquiva a conversa"*, and the app does it, always asking before anything is sent or deleted.
 
 ### ▶ [Try the live demo](https://luizz963.github.io/Arachat/)
 
-Sign in with any phone number (the code appears on screen, nothing is sent), then type `manda oi pra Ana` in the **Assistente** panel. The chats are invented and everything runs in your browser.
+Sign in with any phone number (the code appears on screen, nothing is sent), then type `send hi to Ana` in the **Assistant** panel. The chats are invented and everything runs in your browser. The demo opens in your browser's language; switch between English and Portuguese with the **PT / EN** buttons.
 
 ![The assistant sends "oi" to Ana after a confirmation, and Ana replies](docs/assistant.gif)
 
@@ -15,12 +15,13 @@ Sign in with any phone number (the code appears on screen, nothing is sent), the
 
 ## Highlights
 
-- **Assistant that understands Portuguese, without AI:** a local parser handles formal and informal verb forms, names with or without accents, and group names. An AI model (Gemini, Ollama or any OpenAI-compatible API) is optional, only for requests the parser doesn't understand.
+- **Assistant that understands English and Portuguese, without AI:** local parsers for each language. The Portuguese one handles formal and informal verb forms and names with or without accents; the English one keeps the message word for word (*"tell Pedro that Ana arrived"* goes to Pedro). An AI model (Gemini, Ollama or any OpenAI-compatible API) is optional, only for requests the parsers don't understand.
+- **Two languages, everywhere:** every screen, the assistant's answers, the server's messages and even the demo chats come in English or Portuguese. Each text is written once in Portuguese and looked up in an English catalog (the gettext approach), and a test fails if any text is missing its translation.
 - **Safe by design:** every action that sends, deletes, forwards or blocks opens a confirmation that names who is affected. Actions that can't be undone get a red button.
 - **Real-time:** Socket.IO pushes new messages, ticks (✓ sent, ✓✓ delivered, blue read) and "digitando..." as they happen.
 - **Optimistic sending:** a message shows up at once with a 🕓, then turns into ✓ when the server confirms. If sending fails, the text goes back into the message box, and a failed message is never sent twice after reconnecting.
 - **The demo runs the server in the browser:** the same chat handlers used by the Node server run inside the page, behind an object that behaves like a Socket.IO connection. That's why the demo is free to host on GitHub Pages and never "sleeps".
-- **Tested:** 74 automated tests, plus a type check and a build on every push with GitHub Actions. The demo is deployed automatically from `main`.
+- **Tested:** 96 automated tests, plus a type check and a build on every push with GitHub Actions. The demo is deployed automatically from `main`.
 
 ## Screenshots
 
@@ -47,12 +48,13 @@ Sign in with any phone number (the code appears on screen, nothing is sent), the
 ## Features
 
 **Sign-in**
-- Phone number (Brasil, Portugal, Estados Unidos) formatted while you type, a 6-digit code, then a profile with name, photo and *recado*
-- "Continuar conectado neste aparelho" keeps you signed in after closing the browser
+- Phone number (Brazil, Portugal, United States) formatted while you type, a 6-digit code, then a profile with name, photo and an "about" line
+- "Stay signed in on this device" keeps you signed in after closing the browser
+- English or Portuguese, picked from the browser's language and switchable at any time
 - There's no SMS service yet: the code is shown on screen, and the local server also prints it
 
 **Chats**
-- Chat list with filters (Não lidas, Hoje, Favoritos, Grupos, Arquivadas), custom lists and search
+- Chat list with filters (Unread, Today, Favorites, Groups, Archived), custom lists and search
 - Text, emojis, replies, reactions, edits and deletes (for you or for everyone)
 - Photos, videos, audio, documents, stickers and GIFs, with drag and drop and paste
 - Polls: create, vote, change your vote, see who voted
@@ -67,8 +69,8 @@ Sign in with any phone number (the code appears on screen, nothing is sent), the
 - Rename, change the description and photo, get the invite link, leave
 
 **Assistant**
-- Commands in Portuguese, understood locally (no internet needed)
-- Bulk send (*disparo*) to several people, with `{nome}` and `{nome_completo}` placeholders
+- Commands in English and Portuguese, understood locally (no internet needed)
+- Bulk send to several people, with `{name}` and `{full_name}` placeholders (`{nome}` and `{nome_completo}` in Portuguese)
 - Optional AI model for free-form requests
 
 **Privacy**
@@ -95,7 +97,7 @@ Open **http://localhost:5173**. On Windows, you can also double-click **`start.b
 
 The server uses port 3001, so only one copy can run at a time. Stop it with **Ctrl+C**.
 
-**The test chats:** until real accounts and a database exist, the server starts with invented data: 8 people and 5 groups with history, unread messages, a poll, a photo and a document. It simulates delivery ticks, "digitando...", automatic replies, groups where you're not admin, and a new message every 2 minutes. Restarting the server resets everything.
+**The test chats:** until real accounts and a database exist, the server starts with invented data: 8 people and 5 groups with history, unread messages, a poll, a photo and a document, written in both languages. It simulates delivery ticks, "typing...", automatic replies, groups where you're not admin, and a new message every 2 minutes. Restarting the server, or switching the language, resets everything.
 
 ---
 
@@ -103,7 +105,7 @@ The server uses port 3001, so only one copy can run at a time. Stop it with **Ct
 
 The AI is optional. Without it, the local parser still handles every command in the help list.
 
-**The easy way:** click the **IA** button at the top of the Assistente panel and pick **Sem IA**, **Gemini** (paste a key from [Google AI Studio](https://aistudio.google.com/apikey)), **Ollama** (a local model, no key) or **Outro serviço** (any OpenAI-compatible API). Click **Testar**, then **Salvar**. The key is saved in `.env` on your computer and the app only ever shows its last 4 characters.
+**The easy way:** click the **AI** button at the top of the Assistant panel and pick **No AI**, **Gemini** (paste a key from [Google AI Studio](https://aistudio.google.com/apikey)), **Ollama** (a local model, no key) or **Other service** (any OpenAI-compatible API). Click **Test**, then **Save**. The key is saved in `.env` on your computer and the app only ever shows its last 4 characters.
 
 **Or by hand:** copy `.env.example` to `.env` and fill it in:
 
@@ -147,6 +149,8 @@ npm test
 
 The tests use Node's built-in test runner. They cover:
 - The Portuguese command parser and its verb forms
+- The English command parser, and that every English help example means the same as its Portuguese one
+- That every text in the app and the server has an English version, with the same `{placeholders}`
 - Group name matching
 - The chat server with the test data
 - Sign-in: phone number rules and formatting, codes that expire, the limit of wrong tries
@@ -166,6 +170,7 @@ The parts a person has to check, like file pickers, sound, notifications and lay
 ```
 server/
   index.ts             Socket.IO server, AI settings
+  i18n.ts, i18n-en.ts  The server's language and its English texts
   handlers.ts          What each socket event does (shared with the demo)
   chats.ts             Chats, groups and messages (in memory, with test data for now)
   auth.ts              Sign-in codes
@@ -180,6 +185,8 @@ src/
   api.ts               The connection (Socket.IO, or the in-page server in the demo)
   demo/socket.ts       The in-page server for the online demo
   commands.ts          Local Portuguese command parser
+  commands-en.ts       Local English command parser
+  i18n.ts, i18n-en.ts  The app's language (t()) and its English texts
   messages.ts          Message list updates (pending 🕓, ticks)
   session.ts           Who signed in on this browser
   components/

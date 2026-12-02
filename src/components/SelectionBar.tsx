@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { downloadMessage, receiptNote, type Store } from '../messageActions'
 import type { ChatMessage, CommandAction, Contact } from '../types'
 
@@ -39,7 +40,7 @@ export function SelectionBar({
 
   return (
     <div className="select-bar">
-      <span>{pickedIds.length} selecionada(s)</span>
+      <span>{t('{count} selecionada(s)', { count: pickedIds.length })}</span>
       <button
         type="button"
         onClick={() => {
@@ -48,7 +49,7 @@ export function SelectionBar({
           onDone()
         }}
       >
-        Responder
+        {t('Responder')}
       </button>
       {REACTIONS.map((emoji) => (
         <button key={emoji} type="button" onClick={() => act('react', emoji)}>
@@ -62,55 +63,55 @@ export function SelectionBar({
           void navigator.clipboard.writeText(text)
         }}
       >
-        Copiar
+        {t('Copiar')}
       </button>
       <button type="button" onClick={() => first && downloadMessage(first, fetchMedia)}>
-        Baixar
+        {t('Baixar')}
       </button>
       <button type="button" onClick={() => act('unstar')}>
-        Tirar estrela
+        {t('Tirar estrela')}
       </button>
       <button type="button" onClick={() => act('unpinmsg')}>
-        Desafixar
+        {t('Desafixar')}
       </button>
       <button type="button" onClick={() => first && void receiptNote(first.id, readMessageInfo).then(onNote)}>
-        Info
+        {t('Info')}
       </button>
       <button
         type="button"
         onClick={() => {
-          const name = window.prompt('Encaminhar para quem?')?.trim().toLowerCase()
+          const name = window.prompt(t('Encaminhar para quem?'))?.trim().toLowerCase()
           const found = name ? contacts.find((contact) => contact.name.toLowerCase().includes(name)) : undefined
           if (found) act('forward', undefined, found.id)
           else onDone()
         }}
       >
-        Encaminhar
+        {t('Encaminhar')}
       </button>
       <button type="button" onClick={() => act('star')}>
-        Estrela
+        {t('Estrela')}
       </button>
       <button
         type="button"
         onClick={() => {
-          const text = window.prompt('Novo texto da mensagem')?.trim()
+          const text = window.prompt(t('Novo texto da mensagem'))?.trim()
           if (text) act('edit', text)
           else onDone()
         }}
       >
-        Editar
+        {t('Editar')}
       </button>
       <button type="button" onClick={() => act('pinmsg')}>
-        Fixar
+        {t('Fixar')}
       </button>
       <button type="button" onClick={() => act('delete', 'me')}>
-        Para mim
+        {t('Para mim')}
       </button>
       <button type="button" onClick={() => act('delete', 'everyone')}>
-        Para todos
+        {t('Para todos')}
       </button>
       <button type="button" onClick={onDone}>
-        Cancelar
+        {t('Cancelar')}
       </button>
     </div>
   )

@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { connectionOf } from '../connection'
+import { t } from '../i18n'
 import { LockIcon, LogoutIcon, MessageIcon, SparkleIcon, StatusIcon } from '../icons'
 import { Spider } from '../Spider'
 import { useStore } from '../store'
 import { Avatar } from './Avatar'
+import { LanguageSwitch } from './LanguageSwitch'
 
 function RailButton({
   label,
@@ -69,18 +71,18 @@ export function NavRail({
   }, [menuOpen])
 
   return (
-    <nav className="rail" aria-label="Menu principal">
+    <nav className="rail" aria-label={t('Menu principal')}>
       <span className="rail-logo">
         <Spider size={36} shape="tile" label="Arachat" />
       </span>
-      <RailButton label="Conversas" active badge={unreadChats} onClick={onChats}>
+      <RailButton label={t('Conversas')} active badge={unreadChats} onClick={onChats}>
         <MessageIcon size={22} />
       </RailButton>
-      <RailButton label="Status" onClick={onStatus}>
+      <RailButton label={t('Status')} onClick={onStatus}>
         <StatusIcon size={22} />
       </RailButton>
       <RailButton
-        label={assistantOpen ? 'Esconder o Assistente' : 'Mostrar o Assistente'}
+        label={assistantOpen ? t('Esconder o Assistente') : t('Mostrar o Assistente')}
         active={assistantOpen}
         pressed={assistantOpen}
         onClick={() => setAssistantOpen(!assistantOpen)}
@@ -91,14 +93,14 @@ export function NavRail({
       <span className="rail-gap" />
 
       {ready ? (
-        <RailButton label="Travar o Arachat" onClick={onLock}>
+        <RailButton label={t('Travar o Arachat')} onClick={onLock}>
           <LockIcon size={22} />
         </RailButton>
       ) : null}
       <button
         type="button"
         className="rail-me"
-        aria-label={`Seu perfil: ${name}, ${connection.label}`}
+        aria-label={t('Seu perfil: {name}, {status}', { name, status: connection.label })}
         aria-expanded={menuOpen}
         title={`${name} · ${connection.label}`}
         onClick={() => setMenuOpen((open) => !open)}
@@ -109,8 +111,8 @@ export function NavRail({
 
       {menuOpen ? (
         <>
-          <button type="button" className="scrim" aria-label="Fechar o menu" onClick={() => setMenuOpen(false)} />
-          <div className="rail-menu" role="menu" aria-label="Seu perfil">
+          <button type="button" className="scrim" aria-label={t('Fechar o menu')} onClick={() => setMenuOpen(false)} />
+          <div className="rail-menu" role="menu" aria-label={t('Seu perfil')}>
             <div className="rail-menu-me">
               <Avatar contact={picture} size={48} />
               <div>
@@ -131,8 +133,12 @@ export function NavRail({
               }}
             >
               <LogoutIcon size={18} />
-              Sair
+              {t('Sair')}
             </button>
+            <div className="rail-menu-lang">
+              <span>{t('Idioma')}</span>
+              <LanguageSwitch />
+            </div>
           </div>
         </>
       ) : null}

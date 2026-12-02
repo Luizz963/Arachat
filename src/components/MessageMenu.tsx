@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { downloadMessage, receiptNote, type Store } from '../messageActions'
 import type { ChatMessage } from '../types'
 
@@ -43,9 +44,9 @@ export function MessageMenu({
   )
   return (
     <>
-      <button type="button" className="scrim" aria-label="Fechar menu" onClick={onClose} />
+      <button type="button" className="scrim" aria-label={t('Fechar menu')} onClick={onClose} />
       <div className="msg-menu" style={{ top: y, left: x }}>
-        <div className="quick-reacts" role="group" aria-label="Reagir">
+        <div className="quick-reacts" role="group" aria-label={t('Reagir')}>
           {QUICK_REACTIONS.map((emoji, index) => (
             <button
               key={emoji}
@@ -60,14 +61,14 @@ export function MessageMenu({
             </button>
           ))}
         </div>
-        {item('Responder', () => onReply(message))}
-        {item('Copiar', () => void navigator.clipboard.writeText(message.text || ''))}
-        {item('Selecionar', () => onSelect(message))}
-        {item(message.starred ? 'Tirar estrela' : 'Estrela', () =>
+        {item(t('Responder'), () => onReply(message))}
+        {item(t('Copiar'), () => void navigator.clipboard.writeText(message.text || ''))}
+        {item(t('Selecionar'), () => onSelect(message))}
+        {item(message.starred ? t('Tirar estrela') : t('Estrela'), () =>
           void runCommand({ type: message.starred ? 'unstar' : 'star', contactIds: [chatId], messageIds: [message.id] }),
         )}
-        {item('Baixar', () => downloadMessage(message, fetchMedia))}
-        {item('Info', () => void receiptNote(message.id, readMessageInfo).then(onNote))}
+        {item(t('Baixar'), () => downloadMessage(message, fetchMedia))}
+        {item(t('Info'), () => void receiptNote(message.id, readMessageInfo).then(onNote))}
       </div>
     </>
   )

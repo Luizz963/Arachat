@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
+import { t } from './i18n'
 
 /**
  * The Arachat spider ("Fofa") and her animations: blinking, eyes that follow the mouse, a hop,
@@ -188,7 +189,7 @@ export function Spider({ size = 40, shape = 'round', look = false, typing = fals
   )
 }
 
-const WORDS = ['Oi!', 'Hehe!', 'Cócegas!', 'Tô aqui!', 'De novo!']
+const WORDS = [t('Oi!'), t('Hehe!'), t('Cócegas!'), t('Tô aqui!'), t('De novo!')]
 
 /**
  * A spider you can click. One click: she hops (or bounces on her thread) and says something.
@@ -210,7 +211,7 @@ function usePet(onBounce: () => void) {
       clicks.current = []
       spider.current?.spin()
       spider.current?.wiggle(720)
-      setSaid({ text: 'Fiquei tonta…', at: now })
+      setSaid({ text: t('Fiquei tonta…'), at: now })
       return
     }
     onBounce()
@@ -242,7 +243,7 @@ export function PetSpider({ size = 96, ref }: { size?: number; ref?: Ref<SpiderH
   return (
     <span className="pet-spider">
       <Speech said={said} />
-      <button type="button" className="spider-btn" aria-label="Aranha do Arachat. Clique para ela se mexer." onClick={pet}>
+      <button type="button" className="spider-btn" aria-label={t('Aranha do Arachat. Clique para ela se mexer.')} onClick={pet}>
         <Spider ref={spider} size={size} shape="round" look />
       </button>
     </span>
@@ -271,7 +272,7 @@ export function HangingSpider({ size = 96 }: { size?: number }) {
     <div className="hanging-spider" style={{ height: size + 100 }}>
       <div className="hang">
         <span ref={thread} className="hang-thread" />
-        <button type="button" className="spider-btn" aria-label="Aranha do Arachat. Clique para ela quicar no fio." onClick={pet}>
+        <button type="button" className="spider-btn" aria-label={t('Aranha do Arachat. Clique para ela quicar no fio.')} onClick={pet}>
           <Spider ref={spider} size={size} shape="round" look />
         </button>
         <Speech said={said} />

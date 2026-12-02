@@ -1648,6 +1648,53 @@ span.typing-bubble {
   font-weight: 600;
 }
 
+/* ---- PT / EN switch: demo banner, welcome screen and profile menu ---- */
+.lang-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-panel);
+}
+
+.lang-switch button {
+  min-width: 36px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.lang-switch button:hover {
+  color: var(--text);
+}
+
+.lang-switch button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.lang-switch button:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 1px;
+}
+
+.demo-banner .lang-switch {
+  border-color: rgba(125, 184, 255, 0.35);
+  background: rgba(10, 11, 14, 0.35);
+}
+
+.login-card > .login-lang {
+  margin-top: 6px;
+}
+
 /* ---- Sign-in ("Centralizado"): welcome, number, code, profile ---- */
 .login {
   height: 100%;

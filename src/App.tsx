@@ -4,6 +4,8 @@ import { ChatPanel } from './components/ChatPanel'
 import { Login } from './components/Login'
 import { PetSpider, shake, stillMotion, type SpiderHandle } from './Spider'
 import { DEMO } from './api'
+import { t } from './i18n'
+import { LanguageSwitch } from './components/LanguageSwitch'
 import { StoreProvider, useStore } from './store'
 
 function AppLock() {
@@ -21,7 +23,7 @@ function AppLock() {
         event.preventDefault()
         if (opening) return
         if (!unlockPin(pin)) {
-          setError('PIN errado. Confira e tente de novo.')
+          setError(t('PIN errado. Confira e tente de novo.'))
           shake(field.current)
           spider.current?.blink()
           return
@@ -40,7 +42,7 @@ function AppLock() {
       }}
     >
       <PetSpider ref={spider} size={88} />
-      <strong>Arachat travado</strong>
+      <strong>{t('Arachat travado')}</strong>
       <input
         ref={field}
         className={error ? 'is-bad' : opening ? 'is-ok' : ''}
@@ -51,11 +53,11 @@ function AppLock() {
         }}
         inputMode="numeric"
         autoFocus
-        aria-label="PIN de 4 dígitos"
-        placeholder="PIN de 4 dígitos"
+        aria-label={t('PIN de 4 dígitos')}
+        placeholder={t('PIN de 4 dígitos')}
       />
       {error ? <em role="alert">{error}</em> : null}
-      <button type="submit">Abrir</button>
+      <button type="submit">{t('Abrir')}</button>
     </form>
   )
 }
@@ -90,15 +92,15 @@ function ConfirmBar() {
         aria-describedby="confirm-text"
         onClick={(event) => event.stopPropagation()}
       >
-        <strong id="confirm-title">Confirmar</strong>
+        <strong id="confirm-title">{t('Confirmar')}</strong>
         <p id="confirm-text">{pendingCommand.label}</p>
-        <span className="confirm-note">{pendingCommand.danger ? 'Não dá para desfazer.' : 'Isso muda suas conversas de verdade.'}</span>
+        <span className="confirm-note">{pendingCommand.danger ? t('Não dá para desfazer.') : t('Isso muda suas conversas de verdade.')}</span>
         <div className="confirm-actions">
           <button type="button" className="confirm-cancel" onClick={cancelPending}>
-            Cancelar
+            {t('Cancelar')}
           </button>
           <button type="button" className={pendingCommand.danger ? 'confirm-danger' : 'confirm-ok'} onClick={confirmPending}>
-            {pendingCommand.danger || 'Confirmar'}
+            {pendingCommand.danger || t('Confirmar')}
           </button>
         </div>
       </div>
@@ -110,11 +112,12 @@ function ConfirmBar() {
 function DemoBanner() {
   return (
     <p className="demo-banner">
-      <strong>Demonstração</strong>
-      <span>Conversas inventadas: tudo roda no seu navegador e nada é enviado. Experimente “manda oi pra Ana” no Assistente.</span>
+      <strong>{t('Demonstração')}</strong>
+      <span>{t('Conversas inventadas: tudo roda no seu navegador e nada é enviado. Experimente “manda oi pra Ana” no Assistente.')}</span>
       <a href="https://github.com/Luizz963/Arachat" target="_blank" rel="noreferrer noopener">
-        Ver o código no GitHub
+        {t('Ver o código no GitHub')}
       </a>
+      <LanguageSwitch />
     </p>
   )
 }

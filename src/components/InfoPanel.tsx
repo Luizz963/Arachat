@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { colorFor, initialsOf } from '../format'
 import { CloseIcon, SearchIcon } from '../icons'
+import { t } from '../i18n'
 import type { Store } from '../messageActions'
 import { WebLoader } from '../Spider'
 import type { ChatProfile, Contact, LibraryItem, Participant } from '../types'
@@ -48,8 +49,8 @@ export function InfoPanel({
   return (
     <aside className="info-panel">
       <header className="info-head">
-        <strong>{active.isGroup ? 'Dados do grupo' : 'Dados do contato'}</strong>
-        <button type="button" className="icon-btn" aria-label="Fechar" onClick={onClose}>
+        <strong>{active.isGroup ? t('Dados do grupo') : t('Dados do contato')}</strong>
+        <button type="button" className="icon-btn" aria-label={t('Fechar')} onClick={onClose}>
           <CloseIcon />
         </button>
       </header>
@@ -60,49 +61,49 @@ export function InfoPanel({
           <span>
             {active.isGroup
               ? profile.participants.length
-                ? `${profile.participants.length} participantes`
-                : 'Grupo'
-              : profile.phone || active.phone || 'Sem telefone visível'}
+                ? t('{count} participantes', { count: profile.participants.length })
+                : t('Grupo')
+              : profile.phone || active.phone || t('Sem telefone visível')}
           </span>
           <button
             type="button"
             className="info-search"
-            aria-label="Pesquisar na conversa"
+            aria-label={t('Pesquisar na conversa')}
             onClick={onSearch}
           >
             <SearchIcon size={18} />
           </button>
         </div>
         <section className="info-section">
-          <h3>Sobre</h3>
+          <h3>{t('Sobre')}</h3>
           {profile.description ? (
             <p className="info-desc">
               <MessageText text={profile.description} />
             </p>
           ) : null}
           <button type="button" className="info-row" onClick={() => setLibrary('media')}>
-            <span>Mídia, links e docs</span>
+            <span>{t('Mídia, links e docs')}</span>
             <em>{profile.media + profile.links + profile.docs}</em>
           </button>
           <button type="button" className="info-row" onClick={() => setLibrary('starred')}>
-            <span>Mensagens favoritas</span>
+            <span>{t('Mensagens favoritas')}</span>
             <em>{profile.starred}</em>
           </button>
           <div className="info-row">
-            <span>Notificações</span>
-            <em>{profile.muted ? 'Silenciadas' : 'Ativas'}</em>
+            <span>{t('Notificações')}</span>
+            <em>{profile.muted ? t('Silenciadas') : t('Ativas')}</em>
           </div>
           <div className="info-row">
-            <span>Mensagens temporárias</span>
+            <span>{t('Mensagens temporárias')}</span>
             <em>{profile.disappearing}</em>
           </div>
-          {loading ? <WebLoader label="Carregando dados…" size={64} /> : null}
+          {loading ? <WebLoader label={t('Carregando dados…')} size={64} /> : null}
           {library ? (
             <div className="library-list">
               <div className="library-tabs">
                 {(['media', 'links', 'docs', 'starred'] as const).map((tab) => (
                   <button key={tab} type="button" className={library === tab ? 'is-on' : ''} onClick={() => setLibrary(tab)}>
-                    {tab === 'media' ? 'Mídia' : tab === 'links' ? 'Links' : tab === 'docs' ? 'Docs' : 'Estrelas'}
+                    {tab === 'media' ? t('Mídia') : tab === 'links' ? t('Links') : tab === 'docs' ? t('Docs') : t('Estrelas')}
                   </button>
                 ))}
               </div>
@@ -121,63 +122,63 @@ export function InfoPanel({
         </section>
         {active.isGroup ? (
           <section className="info-section">
-            <h3>{profile.participants.length} participantes</h3>
+            <h3>{t('{count} participantes', { count: profile.participants.length })}</h3>
             <div className="group-actions">
               <button
                 type="button"
                 onClick={() => {
-                  const name = window.prompt('Nome de quem entra')?.trim().toLowerCase()
+                  const name = window.prompt(t('Nome de quem entra'))?.trim().toLowerCase()
                   if (!name) return
                   const person = contacts.find((contact) => !contact.isGroup && contact.name.toLowerCase().includes(name))
                   if (!person) {
-                    setGroupNote('Não achei essa pessoa nos seus contatos.')
+                    setGroupNote(t('Não achei essa pessoa nos seus contatos.'))
                     return
                   }
                   void groupAction({ contactId: active.id, action: 'add', participantId: person.id })
                     .then(setGroupNote)
-                    .catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
+                    .catch((error) => setGroupNote(error instanceof Error ? error.message : t('Falha')))
                 }}
               >
-                Adicionar
+                {t('Adicionar')}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  const name = window.prompt('Novo nome do grupo')
+                  const name = window.prompt(t('Novo nome do grupo'))
                   if (!name) return
-                  void groupAction({ contactId: active.id, action: 'subject', text: name }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
+                  void groupAction({ contactId: active.id, action: 'subject', text: name }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : t('Falha')))
                 }}
               >
-                Nome
+                {t('Nome')}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  const text = window.prompt('Descrição do grupo', profile.description)
+                  const text = window.prompt(t('Descrição do grupo'), profile.description)
                   if (text === null) return
-                  void groupAction({ contactId: active.id, action: 'description', text }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
+                  void groupAction({ contactId: active.id, action: 'description', text }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : t('Falha')))
                 }}
               >
-                Descrição
+                {t('Descrição')}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  void groupAction({ contactId: active.id, action: 'invite' }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
+                  void groupAction({ contactId: active.id, action: 'invite' }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : t('Falha')))
                 }}
               >
-                Link
+                {t('Link')}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  void groupAction({ contactId: active.id, action: 'leave' }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
+                  void groupAction({ contactId: active.id, action: 'leave' }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : t('Falha')))
                 }}
               >
-                Sair
+                {t('Sair')}
               </button>
               <label className="file-label">
-                Foto
+                {t('Foto')}
                 <input
                   type="file"
                   accept="image/*"
@@ -195,7 +196,7 @@ export function InfoPanel({
                         file: { name: picked.name, mimetype: picked.type || 'image/jpeg', data },
                       })
                         .then(setGroupNote)
-                        .catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
+                        .catch((error) => setGroupNote(error instanceof Error ? error.message : t('Falha')))
                     }
                     reader.readAsDataURL(picked)
                   }}
@@ -209,12 +210,12 @@ export function InfoPanel({
                 <input
                   value={peopleQuery}
                   onChange={(event) => setPeopleQuery(event.target.value)}
-                  placeholder="Pesquisar participante"
+                  placeholder={t('Pesquisar participante')}
                 />
               </label>
             </div>
             {!loading && visiblePeople.length === 0 ? (
-              <p className="list-hint">Nenhum participante encontrado.</p>
+              <p className="list-hint">{t('Nenhum participante encontrado.')}</p>
             ) : null}
             {visiblePeople.map((person) => (
               <div
@@ -238,27 +239,27 @@ export function InfoPanel({
                 <div className="chat-row-body">
                   <div className="chat-row-top">
                     <span className="chat-row-name">{person.name}</span>
-                    {person.isAdmin ? <span className="admin-tag">admin</span> : null}
+                    {person.isAdmin ? <span className="admin-tag">{t('admin')}</span> : null}
                   </div>
                   <div className="chat-row-preview">
-                    <span>{person.phone || 'abrir conversa'}</span>
+                    <span>{person.phone || t('abrir conversa')}</span>
                     <button
                       type="button"
                       onClick={(event) => {
                         event.stopPropagation()
-                        void groupAction({ contactId: active.id, action: 'promote', participantId: person.id }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
+                        void groupAction({ contactId: active.id, action: 'promote', participantId: person.id }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : t('Falha')))
                       }}
                     >
-                      Admin
+                      {t('Admin')}
                     </button>
                     <button
                       type="button"
                       onClick={(event) => {
                         event.stopPropagation()
-                        void groupAction({ contactId: active.id, action: person.isAdmin ? 'demote' : 'remove', participantId: person.id }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : 'Falha'))
+                        void groupAction({ contactId: active.id, action: person.isAdmin ? 'demote' : 'remove', participantId: person.id }).then(setGroupNote).catch((error) => setGroupNote(error instanceof Error ? error.message : t('Falha')))
                       }}
                     >
-                      {person.isAdmin ? 'Rebaixar' : 'Remover'}
+                      {person.isAdmin ? t('Rebaixar') : t('Remover')}
                     </button>
                   </div>
                 </div>
@@ -269,11 +270,11 @@ export function InfoPanel({
           <section className="info-section">
             <h3>
               {profile.commonGroups.length
-                ? `${profile.commonGroups.length} grupos em comum`
-                : 'Grupos em comum'}
+                ? t('{count} grupos em comum', { count: profile.commonGroups.length })
+                : t('Grupos em comum')}
             </h3>
             {!loading && profile.commonGroups.length === 0 ? (
-              <p className="list-hint">Nenhum grupo em comum.</p>
+              <p className="list-hint">{t('Nenhum grupo em comum.')}</p>
             ) : null}
             {profile.commonGroups.map((group) => (
               <button
