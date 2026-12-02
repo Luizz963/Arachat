@@ -1,0 +1,607 @@
+/* App shell: the columns, the slim left bar and the chat list. */
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  /* The Assistente column grows a little on big screens; the left bar can hide it. */
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 22vw, 380px);
+  background: var(--bg-app);
+  overflow: hidden;
+}
+
+.app.no-assistant {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.chat {
+  display: grid;
+  /* Left bar, chat list (grows with the screen), then the conversation. */
+  grid-template-columns: 68px clamp(320px, 26vw, 420px) minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.chat-list,
+.chat-thread,
+.cmd {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Windows opened from the left bar sit next to it, not on top of it. */
+.modal,
+.status-panel {
+  top: 64px;
+  left: 80px;
+}
+
+/* ---- Buttons used across the shell ---- */
+
+.icon-btn {
+  transition: background 0.15s, color 0.15s;
+}
+
+.icon-btn:hover {
+  color: var(--text);
+}
+
+.icon-btn.is-on {
+  background: rgba(46, 139, 255, 0.16);
+  color: var(--accent-soft);
+}
+
+.icon-btn:focus-visible,
+.round-btn:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+.round-btn {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #1f232c;
+  color: var(--text);
+  transition: background 0.15s, transform 0.1s;
+}
+
+.round-btn:hover {
+  background: #2a2f3a;
+}
+
+.round-btn:active {
+  transform: scale(0.94);
+}
+
+.round-btn.is-accent {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.round-btn.is-accent:hover {
+  background: #4f9dff;
+}
+
+.round-btn.is-big {
+  width: 48px;
+  height: 48px;
+}
+
+.round-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+
+/* Recording a voice message: red, with a soft pulse around it. */
+.round-btn.is-recording {
+  background: var(--danger-fill);
+  color: #fff;
+  animation: rec-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes rec-pulse {
+  50% {
+    box-shadow: 0 0 0 8px rgba(224, 36, 58, 0.2);
+  }
+}
+
+/* ---- The slim left bar (like WhatsApp's) ---- */
+
+.rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 0 16px;
+  background: #0c0e12;
+  border-right: 1px solid #1c2028;
+}
+
+.rail-logo {
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+}
+
+.rail-gap {
+  flex: 1;
+}
+
+.rail-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text-muted);
+  transition: background 0.15s, color 0.15s;
+}
+
+.rail-btn:hover {
+  background: #1a1e26;
+  color: var(--text);
+}
+
+.rail-btn.is-on {
+  background: #1d2635;
+  color: var(--accent-soft);
+}
+
+.rail-btn:focus-visible,
+.rail-me:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+.rail-badge {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #0c0e12;
+}
+
+.rail-me {
+  position: relative;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+/* The connection dot on my photo: blue when connected, orange while (re)connecting. */
+.rail-dot,
+.rail-menu-status i {
+  border-radius: 50%;
+  background: #9aa3b2;
+}
+
+.rail-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 2px #0c0e12;
+}
+
+.rail-dot.is-ready,
+.rail-menu-status.is-ready i {
+  background: var(--accent);
+}
+
+.rail-dot.is-lost,
+.rail-dot.is-connecting,
+.rail-menu-status.is-lost i,
+.rail-menu-status.is-connecting i {
+  background: #df9d3a;
+}
+
+.rail-menu {
+  position: absolute;
+  left: 62px;
+  bottom: 14px;
+  z-index: 21;
+  width: 270px;
+  padding: 8px;
+  background: #1f232c;
+  border: 1px solid #2a2f3a;
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.rail-menu-me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  padding: 8px 8px 12px;
+  border-bottom: 1px solid #2a2f3a;
+}
+
+.rail-menu-me div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rail-menu-me strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+}
+
+.rail-menu-me span {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.rail-menu-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rail-menu-status i {
+  width: 8px;
+  height: 8px;
+}
+
+.rail-menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+}
+
+.rail-menu button:hover {
+  background: #2a2f3a;
+}
+
+/* ---- Chat list ---- */
+
+.chat-list {
+  background: var(--bg-panel);
+  border-right: 1px solid #1c2028;
+}
+
+.list-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 14px 10px 20px;
+}
+
+.list-head h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.offline-banner {
+  flex: none;
+  margin: 0 12px 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(223, 157, 58, 0.14);
+  color: #f2c27a;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.chat-search {
+  flex: none;
+  padding: 2px 12px 10px;
+}
+
+.chat-search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: #1d2129;
+  color: var(--text-muted);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.chat-search-box:focus-within {
+  border-color: var(--accent);
+  background: #161a21;
+}
+
+.chat-search-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.chat-search-box input::placeholder {
+  color: #7f8898;
+}
+
+/* Filter pills; they wrap to a second line instead of hiding behind a scrollbar. */
+.chat-filters {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 12px 10px;
+}
+
+.chat-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #2a2f3a;
+  border-radius: 16px;
+  background: transparent;
+  color: #c9d1dc;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+
+.chat-filters button:hover {
+  background: #1a1e26;
+}
+
+.chat-filters button.is-on {
+  border-color: transparent;
+  background: rgba(46, 139, 255, 0.18);
+  color: var(--accent-soft);
+}
+
+.chat-filters em {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.chat-filters button.is-on em {
+  color: var(--accent-soft);
+}
+
+.chat-rows {
+  flex: 1;
+  overflow: auto;
+  padding: 2px 8px 12px;
+}
+
+/* One row per chat. The same look is reused for people in the info panel. */
+.chat-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  transition: background 0.12s;
+}
+
+.chat-row:hover {
+  background: #1a1e26;
+}
+
+.chat-row.is-selected {
+  background: #222a37;
+}
+
+.chat-row:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: -2px;
+}
+
+.chat-row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.chat-row-top,
+.chat-row-preview {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15.5px;
+  font-weight: 600;
+}
+
+.chat-row-time {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.chat-row.is-unread .chat-row-time {
+  color: var(--accent-soft);
+  font-weight: 600;
+}
+
+.chat-row-preview {
+  color: var(--text-muted);
+  font-size: 13.5px;
+}
+
+.chat-row-preview > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-row-preview b {
+  color: #c9d1dc;
+  font-weight: 500;
+}
+
+.chat-row-preview .ticks {
+  margin-right: 3px;
+  vertical-align: -1px;
+}
+
+.chat-row-preview .is-typing {
+  color: var(--accent-soft);
+}
+
+.chat-row-marks {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #7f8898;
+}
+
+.chat-row-mark {
+  display: grid;
+  place-items: center;
+}
+
+/* Buttons inside a row (Admin / Remover in the group info). */
+.chat-row-preview button {
+  border: 0;
+  background: transparent;
+  color: var(--accent-soft);
+  font-size: 12px;
+}
+
+.unread-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* Search results across all chats, under the list. */
+.search-hits {
+  flex: none;
+  max-height: 220px;
+  overflow: auto;
+  margin: 0 8px 8px;
+  padding: 6px;
+  border: 1px solid #23272f;
+  border-radius: 12px;
+  background: #171a21;
+}
+
+.search-hits button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.search-hits button.is-active,
+.search-hits button:hover {
+  background: #222a37;
+}
+
+.search-hits strong {
+  font-size: 13px;
+}
+
+.search-hits span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* ---- Smaller windows ---- */
+
+@media (max-width: 1280px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .chat {
+    grid-template-columns: 64px 320px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1100px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+
+  .chat {
+    grid-template-columns: 64px 290px minmax(0, 1fr);
+  }
+}

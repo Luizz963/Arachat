@@ -148,3 +148,18 @@ export function layoutThread(messages: ChatMessage[], now = Date.now()): ThreadI
   }
   return items
 }
+
+export type ThreadDay = { key: string; label: string; rows: { message: ChatMessage; groupStart: boolean }[] }
+
+/**
+ * The same layout, gathered per day. Each day is drawn as its own section, so its date pill stays
+ * at the top only while that day is on screen (one sticky pill at a time, like WhatsApp).
+ */
+export function threadDays(messages: ChatMessage[], now = Date.now()): ThreadDay[] {
+  const days: ThreadDay[] = []
+  for (const item of layoutThread(messages, now)) {
+    if (item.type === 'day') days.push({ key: item.key, label: item.label, rows: [] })
+    else days.at(-1)!.rows.push({ message: item.message, groupStart: item.groupStart })
+  }
+  return days
+}

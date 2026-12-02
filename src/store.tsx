@@ -12,7 +12,7 @@ import { request, requestNow, socket } from './api'
 import { clearSession, loadSession, saveSession, type Session } from './session'
 import { mediaFields, pendingMessage, replaceLocalMessage, upsertMessage } from './messages'
 import type { LocalCommand } from './commands'
-import { loadAppLocked, loadCommandLog, loadLists, loadLocked, loadPins, loadTheme, saveAppLocked, saveCommandLog, saveLists, saveLocked, savePins, savePin, saveTheme, savedPin, type LocalList, type ThemeId } from './local'
+import { loadAppLocked, loadAssistantOpen, loadCommandLog, loadLists, loadLocked, loadPins, loadTheme, saveAppLocked, saveAssistantOpen, saveCommandLog, savedPin, saveLists, saveLocked, savePin, savePins, saveTheme, type LocalList, type ThemeId } from './local'
 import type {
   BlastProgress,
   ChatMessage,
@@ -44,6 +44,9 @@ type Store = {
   requestBrowse: (mode: 'unread' | 'today') => void
   theme: ThemeId
   setTheme: (theme: ThemeId) => void
+  /** Whether the Assistente panel is showing; the left bar opens and closes it. */
+  assistantOpen: boolean
+  setAssistantOpen: (open: boolean) => void
   lists: LocalList[]
   addToList: (name: string, contactIds: string[]) => void
   lockedIds: string[]
@@ -136,6 +139,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [replyTo, setReplyTo] = useState<{ id: string; preview: string } | null>(null)
   const [pendingCommand, setPendingCommand] = useState<Store['pendingCommand']>(null)
   const [theme, setThemeState] = useState<ThemeId>(() => loadTheme())
+  const [assistantOpen, setAssistantOpenState] = useState(() => loadAssistantOpen())
   const [lists, setLists] = useState<LocalList[]>(() => loadLists())
   const [lockedIds, setLockedIds] = useState<string[]>(() => loadLocked())
   const [appLocked, setAppLocked] = useState(() => loadAppLocked())
@@ -607,6 +611,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setBrowseRequest({ nonce: Date.now(), mode })
   }, [])
 
+  const setAssistantOpen = useCallback((open: boolean) => {
+    saveAssistantOpen(open)
+    setAssistantOpenState(open)
+  }, [])
+
   const setTheme = useCallback((next: ThemeId) => {
     setThemeState(next)
     saveTheme(next)
@@ -816,6 +825,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       requestBrowse,
       theme,
       setTheme,
+      assistantOpen,
+      setAssistantOpen,
       lists,
       addToList,
       lockedIds,
@@ -875,6 +886,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       requestBrowse,
       theme,
       setTheme,
+      assistantOpen,
+      setAssistantOpen,
       lists,
       addToList,
       lockedIds,

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 type IconProps = {
   size?: number
 }
@@ -141,5 +143,112 @@ export function SearchSmallIcon({ size = 16 }: IconProps) {
       <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.8" />
       <path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
+  )
+}
+
+/** Line icons for the app shell, all on a 24 px grid with 1.7 px strokes, like the ones above. */
+function Line({ size, children }: { size: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {children}
+    </svg>
+  )
+}
+
+export function PlusIcon({ size = 20 }: IconProps) {
+  return <Line size={size}><path d="M12 5v14M5 12h14" /></Line>
+}
+
+export function LockIcon({ size = 20 }: IconProps) {
+  return (
+    <Line size={size}>
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </Line>
+  )
+}
+
+export function LogoutIcon({ size = 20 }: IconProps) {
+  return (
+    <Line size={size}>
+      <path d="M14 4.5H7.5A2.5 2.5 0 0 0 5 7v10a2.5 2.5 0 0 0 2.5 2.5H14" />
+      <path d="M11 12h9M17 8.5l3.5 3.5-3.5 3.5" />
+    </Line>
+  )
+}
+
+export function VideoIcon({ size = 22 }: IconProps) {
+  return (
+    <Line size={size}>
+      <rect x="3.5" y="6.5" width="12" height="11" rx="2.5" />
+      <path d="M15.5 10.5l5-3v9l-5-3" />
+    </Line>
+  )
+}
+
+export function PhoneIcon({ size = 20 }: IconProps) {
+  return (
+    <Line size={size}>
+      <path d="M6.6 4.5h2.2l1.5 3.8-1.9 1.3a10.5 10.5 0 0 0 6 6l1.3-1.9 3.8 1.5v2.2a2 2 0 0 1-2.1 2A15.6 15.6 0 0 1 4.6 6.6a2 2 0 0 1 2-2.1Z" />
+    </Line>
+  )
+}
+
+export function PinIcon({ size = 14 }: IconProps) {
+  return (
+    <Line size={size}>
+      <path d="M9 4h6l-1 6 3 3H7l3-3-1-6Z" />
+      <path d="M12 13v7" />
+    </Line>
+  )
+}
+
+export function MutedIcon({ size = 14 }: IconProps) {
+  return (
+    <Line size={size}>
+      <path d="M9.5 5.2A5 5 0 0 1 17 9.5v3.2l1.5 2.8H9M6.6 8.4A5 5 0 0 0 7 9.5v3.2L5.5 15.5H14" />
+      <path d="M10 18.5a2 2 0 0 0 4 0M4 4l16 16" />
+    </Line>
+  )
+}
+
+export function SparkleIcon({ size = 20 }: IconProps) {
+  return (
+    <Line size={size}>
+      <path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1-5.1-1.9 5.1-1.9L12 3.5Z" />
+      <path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
+    </Line>
+  )
+}
+
+export function ListIcon({ size = 20 }: IconProps) {
+  return <Line size={size}><path d="M9 7h11M9 12h11M9 17h7M4.5 7h.01M4.5 12h.01M4.5 17h.01" /></Line>
+}
+
+export function ClockIcon({ size = 20 }: IconProps) {
+  return (
+    <Line size={size}>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 7.5V12l3 2" />
+    </Line>
+  )
+}
+
+export function ImageIcon({ size = 20 }: IconProps) {
+  return (
+    <Line size={size}>
+      <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="M20.5 15.5l-4.5-4.5-8.5 8" />
+    </Line>
+  )
+}
+
+export function ContactCardIcon({ size = 20 }: IconProps) {
+  return (
+    <Line size={size}>
+      <circle cx="12" cy="9" r="3.5" />
+      <path d="M5.5 19.5c1-3.4 3.6-5.2 6.5-5.2s5.5 1.8 6.5 5.2" />
+    </Line>
   )
 }

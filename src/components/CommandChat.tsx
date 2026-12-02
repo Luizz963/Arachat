@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { formatClock } from '../format'
-import { AtIcon, AttachIcon, CloseIcon, GearIcon, MicIcon, SendIcon, UsersIcon } from '../icons'
+import { AtIcon, AttachIcon, ClockIcon, CloseIcon, GearIcon, ListIcon, MessageIcon, MicIcon, SearchIcon, SendIcon, SparkleIcon, UsersIcon } from '../icons'
 import { AiSettingsDialog, aiLabel, useAiSettings } from './AiSettings'
 import { answerQuestion, instantAnswer, pendingDigest, suggestReply, summarizeChat, todayDigest, unreadDigest } from '../assist'
 import { request } from '../api'
@@ -10,6 +10,16 @@ import { useStore } from '../store'
 import type { CommandAction, CommandFile, Contact } from '../types'
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
+
+/** One-click requests on the empty Assistente, each sent exactly as if it had been typed. */
+const SUGGESTIONS: { label: string; text: string; Icon: (props: { size?: number }) => ReactNode }[] = [
+  { label: 'O que chegou hoje', text: 'o que chegou hoje', Icon: MessageIcon },
+  { label: 'Mostrar as não lidas', text: 'mostra as não lidas', Icon: ListIcon },
+  { label: 'O que ficou pendente', text: 'o que ficou pendente', Icon: ClockIcon },
+  { label: 'Cadê o pix do Pedro', text: 'cadê o pix do Pedro', Icon: SearchIcon },
+  { label: 'Mandar oi para a Ana', text: 'manda oi pra Ana', Icon: SendIcon },
+  { label: 'O que você faz?', text: 'o que você faz', Icon: SparkleIcon },
+]
 
 const ACTIONS: { id: CommandAction; label: string }[] = [
   { id: 'text', label: 'Texto' },
@@ -55,18 +65,11 @@ type AgentDecision =
   | { kind: 'action'; action: string; contacts: string[]; text: string; detail: string }
 
 function placeholderFor(action: CommandAction, hasContacts: boolean) {
-  if (action === 'group') {
-    return hasContacts ? 'Nome do grupo, tipo: Família' : 'Marque os contatos com @ e digite o nome do grupo'
-  }
-  if (action === 'photo') {
-    return hasContacts ? 'Legenda opcional da foto...' : 'Marque os contatos com @ e anexe uma foto'
-  }
-  if (action === 'audio') {
-    return hasContacts ? 'Áudio vai como recado de voz' : 'Marque os contatos com @ e anexe um áudio'
-  }
-  return hasContacts
-    ? 'Pergunta ou ação, tipo: que horas são'
-    : 'Pergunta ou ação, tipo: que horas são'
+  // Short, so the hint fits on one line of the box.
+  if (action === 'group') return hasContacts ? 'Nome do grupo' : 'Marque pessoas com @ e dê um nome'
+  if (action === 'photo') return hasContacts ? 'Legenda (opcional)' : 'Marque pessoas com @ e anexe a foto'
+  if (action === 'audio') return hasContacts ? 'Recado de voz' : 'Marque pessoas com @ e anexe o áudio'
+  return 'Peça algo…'
 }
 
 export function CommandChat() {
@@ -93,6 +96,7 @@ export function CommandChat() {
     postStatus,
     lockApp,
     logout,
+    setAssistantOpen,
   } = useStore()
   const ready = status === 'ready'
   const [selected, setSelected] = useState<Contact[]>([])
@@ -542,8 +546,9 @@ export function CommandChat() {
     noteCommand(template, answer.text, answer.ids)
   }
 
-  async function send() {
-    const template = input.trim()
+  /** Runs a request: what's typed in the box, or `text` from a suggestion button. */
+  async function send(text = input) {
+    const template = text.trim()
     const nextAction = detectAction(action, template, file)
     if (blasting) return
     const instant = instantAnswer(template)
@@ -759,6 +764,14 @@ export function CommandChat() {
     })
   }
 
+  // The request box grows with what's typed, up to about 6 lines.
+  useEffect(() => {
+    const box = inputRef.current
+    if (!box) return
+    box.style.height = 'auto'
+    box.style.height = `${Math.min(box.scrollHeight, 140)}px`
+  }, [input])
+
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (pickerOpen && available.length) {
       if (event.key === 'ArrowDown') {
@@ -811,22 +824,27 @@ export function CommandChat() {
       }}
     >
       <header className="cmd-head">
+        <Spider size={40} shape="round" label="Fofa, a aranha do Assistente" />
         <div className="cmd-head-text">
           <strong>Assistente</strong>
-          <span>
-            {ready
-              ? 'Pergunta sobre as conversas ou pede uma ação'
-              : 'Conectando ao servidor...'}
-          </span>
+          <button
+            type="button"
+            className={`ai-chip ${aiSettings?.ready ? 'is-on' : ''}`}
+            onClick={() => setAiOpen(true)}
+            title="Configurar a inteligência artificial"
+          >
+            <GearIcon size={13} />
+            <span>{ready ? aiLabel(aiSettings) : 'Conectando ao servidor...'}</span>
+          </button>
         </div>
         <button
           type="button"
-          className={`ai-chip ${aiSettings?.ready ? 'is-on' : ''}`}
-          onClick={() => setAiOpen(true)}
-          title="Configurar a inteligência artificial"
+          className="icon-btn"
+          aria-label="Fechar o Assistente"
+          title="Fechar o Assistente"
+          onClick={() => setAssistantOpen(false)}
         >
-          <GearIcon size={14} />
-          <span>{aiLabel(aiSettings)}</span>
+          <CloseIcon size={14} />
         </button>
       </header>
       {aiOpen ? <AiSettingsDialog settings={aiSettings} onClose={() => setAiOpen(false)} onSaved={setAiSettings} /> : null}
@@ -834,27 +852,20 @@ export function CommandChat() {
       <div className="cmd-log" ref={logRef}>
         {commandMessages.length === 0 && !thinking ? (
           <div className="cmd-empty">
-            <p>Pergunta em frase normal. O que manda mensagem só sai depois que você confirma.</p>
-            <ul>
-              <li>
-                <code>o que você faz</code>
-              </li>
-              <li>
-                <code>@kadu boa noite</code>
-              </li>
-              <li>
-                <code>resume a conversa</code>, <code>mostra as não lidas</code>, <code>o que chegou hoje</code>
-              </li>
-              <li>
-                <code>cadê o pix do Pedro</code>, <code>abre a conversa da Ana</code>
-              </li>
-              <li>
-                <code>silencia esse grupo por uma semana</code>, <code>adiciona o Bruno</code>, <code>gera o link</code>
-              </li>
-              <li>
-                <code>abre a Ana e responde que chego às 8</code>, <code>abre essa</code>, <code>o que ficou pendente</code>, <code>sugere uma resposta</code>
-              </li>
-            </ul>
+            <Spider size={72} shape="round" look label="Fofa" />
+            <p>
+              Oi! Eu cuido das suas conversas. Peça em frase normal: o que envia mensagem só sai depois que você
+              confirma.
+            </p>
+            <h2>Peça para mim</h2>
+            <div className="cmd-suggestions">
+              {SUGGESTIONS.map((item) => (
+                <button key={item.text} type="button" disabled={blasting} onClick={() => void send(item.text)}>
+                  <item.Icon size={18} />
+                  {item.label}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           commandMessages.map((message) => {
@@ -914,12 +925,14 @@ export function CommandChat() {
       </div>
 
       <div className="cmd-box">
-        <div className="cmd-actions">
+        <div className="cmd-modes" role="radiogroup" aria-label="Tipo de pedido">
           {ACTIONS.map((item) => (
             <button
               key={item.id}
               type="button"
-              className={`chip-btn ${action === item.id ? 'is-on' : ''}`}
+              role="radio"
+              aria-checked={action === item.id}
+              className={action === item.id ? 'is-on' : ''}
               onClick={() => {
                 setAction(item.id)
                 if (item.id === 'text' || item.id === 'group') setFile(null)
@@ -990,22 +1003,6 @@ export function CommandChat() {
           </div>
         ) : null}
 
-        <textarea
-          ref={inputRef}
-          value={input}
-          rows={2}
-          title="Enter envia · Shift+Enter quebra linha"
-          placeholder={placeholderFor(action, selected.length > 0)}
-          onChange={(event) => {
-            setInput(event.target.value)
-            setCaret(event.target.selectionStart)
-            setError('')
-          }}
-          onClick={(event) => setCaret(event.currentTarget.selectionStart)}
-          onKeyUp={(event) => setCaret(event.currentTarget.selectionStart)}
-          onKeyDown={onKeyDown}
-        />
-
         {error ? <p className="cmd-error">{error}</p> : null}
 
         <input
@@ -1019,29 +1016,55 @@ export function CommandChat() {
           }}
         />
 
-        <div className="cmd-tools">
+        <div className="cmd-compose">
+          <div className="cmd-pill">
+            <textarea
+              aria-label="Pedido para o Assistente"
+              ref={inputRef}
+              value={input}
+              rows={1}
+              title="Enter envia · Shift+Enter quebra linha"
+              placeholder={placeholderFor(action, selected.length > 0)}
+              onChange={(event) => {
+                setInput(event.target.value)
+                setCaret(event.target.selectionStart)
+                setError('')
+              }}
+              onClick={(event) => setCaret(event.currentTarget.selectionStart)}
+              onKeyUp={(event) => setCaret(event.currentTarget.selectionStart)}
+              onKeyDown={onKeyDown}
+            />
+            <button
+              type="button"
+              className={`icon-btn ${pickerOpen ? 'is-on' : ''}`}
+              aria-label="Escolher contatos"
+              title="Escolher contatos"
+              onClick={() => {
+                setOpenPicker((prev) => !prev)
+                inputRef.current?.focus()
+              }}
+            >
+              <AtIcon />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Anexar um arquivo"
+              title="Anexar um arquivo"
+              onClick={() => fileRef.current?.click()}
+            >
+              <AttachIcon size={20} />
+            </button>
+          </div>
           <button
             type="button"
-            className="chip-btn"
-            onClick={() => {
-              setOpenPicker((prev) => !prev)
-              inputRef.current?.focus()
-            }}
+            className="round-btn is-accent"
+            aria-label={blasting ? 'Enviando...' : action === 'group' ? 'Criar o grupo' : 'Enviar'}
+            title={blasting ? 'Enviando...' : action === 'group' ? 'Criar o grupo' : 'Enviar'}
+            onClick={() => void send()}
+            disabled={blasting}
           >
-            <AtIcon />
-            Contato
-          </button>
-          <button
-            type="button"
-            className="chip-btn"
-            onClick={() => fileRef.current?.click()}
-          >
-            <AttachIcon size={16} />
-            Arquivo
-          </button>
-          <button type="button" className="send-blast" onClick={() => void send()} disabled={blasting}>
-            {blasting ? 'Enviando...' : action === 'group' ? 'Criar' : 'Enviar'}
-            <SendIcon size={16} />
+            <SendIcon size={20} />
           </button>
         </div>
       </div>

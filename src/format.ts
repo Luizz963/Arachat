@@ -57,3 +57,13 @@ export function dayLabel(at: number, now = Date.now()) {
   if (days > 1 && days < 7) return WEEKDAYS[new Date(at).getDay()]!
   return new Date(at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
+
+/** Light colors for names on dark bubbles, one per person in group chats (WhatsApp and Telegram do this too). */
+const NAME_COLORS = ['#ff8fab', '#ffb86b', '#f5d76e', '#7ee0a1', '#6fd1ff', '#a9a4ff', '#ff9de6', '#5fe0d1', '#ffa07a', '#b8e986']
+
+/** The same person always gets the same name color. */
+export function nameColorFor(id: string) {
+  let hash = 7
+  for (const char of id) hash = (hash * 33 + char.charCodeAt(0)) >>> 0
+  return NAME_COLORS[hash % NAME_COLORS.length]!
+}

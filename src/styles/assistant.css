@@ -1,0 +1,359 @@
+/* The Assistente on the right: a chat with Fofa. */
+
+.cmd {
+  position: relative;
+  border-left: 1px solid #1c2028;
+  background: var(--bg-panel);
+}
+
+.cmd-head {
+  flex: none;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid #1c2028;
+}
+
+.cmd-head-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.cmd-head-text strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* "IA: Gemini" / "IA desligada": opens the AI settings. */
+.ai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  margin-left: -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.ai-chip:hover {
+  background: #1d2129;
+  color: var(--text);
+}
+
+.ai-chip.is-on {
+  color: var(--accent-soft);
+}
+
+.ai-chip:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+/* ---- The conversation with the Assistente ---- */
+
+.cmd-log {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 14px;
+}
+
+.cmd-empty {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 2px;
+  text-align: center;
+}
+
+.cmd-empty p {
+  max-width: 300px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cmd-empty h2 {
+  align-self: stretch;
+  margin: 12px 6px 0;
+  color: #7f8898;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+/* "Peça para mim": one click sends the request. */
+.cmd-suggestions {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cmd-suggestions button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+  transition: background 0.12s;
+}
+
+.cmd-suggestions button svg {
+  flex: none;
+  color: var(--accent-soft);
+}
+
+.cmd-suggestions button:hover {
+  background: #1a1e26;
+}
+
+.cmd-suggestions button:disabled {
+  opacity: 0.5;
+}
+
+.cmd-msg {
+  max-width: 88%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 11px 6px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.cmd-msg.user {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: var(--outgoing);
+}
+
+.cmd-msg.system {
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+  background: var(--incoming);
+}
+
+.cmd-msg p {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cmd-msg time {
+  align-self: flex-end;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 11px;
+}
+
+.cmd-msg.system time {
+  color: var(--text-muted);
+}
+
+/* "Ver Ana": jumps to the chat the answer is about. */
+.cmd-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.cmd-jump:empty {
+  display: none;
+}
+
+.cmd-jump button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(46, 139, 255, 0.18);
+  color: var(--accent-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.cmd-jump button:hover {
+  background: rgba(46, 139, 255, 0.28);
+}
+
+/* Fofa typing while the AI thinks. */
+.cmd-typing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.cmd-typing-label {
+  width: 100%;
+  margin-left: 44px;
+  color: var(--accent-soft);
+  font-size: 12px;
+}
+
+/* ---- The request box ---- */
+
+.cmd-box {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 14px;
+  border-top: 1px solid #1c2028;
+}
+
+.cmd.is-drag .cmd-box {
+  outline: 2px dashed var(--accent);
+  outline-offset: -6px;
+  border-radius: 12px;
+}
+
+/* Texto / Foto / Áudio / Grupo. */
+.cmd-modes {
+  align-self: flex-start;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #1a1d24;
+}
+
+.cmd-modes button {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.cmd-modes button:hover {
+  color: var(--text);
+}
+
+.cmd-modes button.is-on {
+  background: #2a3140;
+  color: var(--text);
+}
+
+.cmd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 4px;
+  border: 0;
+  border-radius: 14px;
+  background: #1f2a3a;
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.chip i {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* Names above my own request, inside the blue bubble. */
+.cmd-chips.static .chip {
+  height: 24px;
+  padding: 0 9px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.cmd-error {
+  margin: 0;
+  color: #ff8b98;
+  font-size: 13px;
+}
+
+.cmd-compose {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.cmd-pill {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 3px 3px 3px 14px;
+  border: 1px solid #2a2f3a;
+  border-radius: 22px;
+  background: #1d2129;
+  transition: border-color 0.15s;
+}
+
+.cmd-pill:focus-within {
+  border-color: #3b4555;
+}
+
+.cmd-pill textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  max-height: 140px;
+  padding: 9px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+
+.cmd-pill textarea::placeholder {
+  color: #7f8898;
+}
+
+.cmd-pill .icon-btn {
+  width: 38px;
+  height: 38px;
+}

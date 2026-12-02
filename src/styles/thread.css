@@ -1,0 +1,535 @@
+/* The open conversation: header, messages, the message box and the menus that pop up over it. */
+
+.chat-thread {
+  position: relative;
+  /* Messages and the message box share one centered column on wide screens, like Telegram. */
+  --column: 880px;
+  --gutter: max(16px, calc((100% - var(--column)) / 2));
+  /* "Noite": navy fading into black, with faint doodles. It covers the whole column, so the
+     message box floats on it, and it stays put while the messages scroll. */
+  background-color: #0a0b0e;
+  background-image: url('/chat-bg.svg'), linear-gradient(160deg, #0d1d38 0%, #0a0b0e 70%);
+  background-repeat: repeat, no-repeat;
+  background-size: 300px 300px, 100% 100%;
+}
+
+/* Other themes from "Tema da conversa". */
+.chat-thread.theme-doodle {
+  background-image: radial-gradient(#1e222a 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.chat-thread.theme-green {
+  background: #0d2218;
+}
+
+.chat-thread.theme-sand {
+  background: #2a241b;
+}
+
+/* ---- Header ---- */
+
+.chat-thread-head {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 0 14px;
+  border-bottom: 1px solid #1c2028;
+  background: rgba(18, 20, 26, 0.92);
+  backdrop-filter: blur(12px);
+}
+
+.thread-identity {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 10px 4px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.thread-identity:hover {
+  background: #1a1e26;
+}
+
+.chat-thread-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.chat-thread-meta strong,
+.chat-thread-meta span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-thread-meta strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.chat-thread-meta span {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.chat-thread-meta span.is-live {
+  color: var(--accent-soft);
+}
+
+.thread-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.thread-actions-gap {
+  width: 1px;
+  height: 24px;
+  margin: 0 6px;
+  background: #2a2f3a;
+}
+
+/* The "⋮" menu. */
+.thread-menu {
+  position: absolute;
+  top: 60px;
+  right: 12px;
+  z-index: 6;
+  width: 260px;
+  max-height: calc(100% - 150px);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid #2a2f3a;
+  border-radius: 14px;
+  background: #1f232c;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.thread-menu button {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+}
+
+.thread-menu button:hover {
+  background: #2a2f3a;
+}
+
+/* ---- Messages ---- */
+
+.chat-canvas {
+  flex: 1;
+  overflow: auto;
+  padding: 8px var(--gutter) 12px;
+}
+
+.chat-thread.is-drag .chat-canvas {
+  outline: 2px dashed var(--accent);
+  outline-offset: -8px;
+}
+
+/* No chat open (or still connecting). */
+.chat-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 0 32px 32px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.chat-empty h2 {
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.chat-empty p {
+  max-width: 360px;
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* ---- Under the messages: bars, notes and the message box ---- */
+
+.composer-area {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px var(--gutter) 16px;
+}
+
+/* Bars that sit on the background above the message box. */
+.reply-bar,
+.select-bar,
+.call-note,
+.composer-note,
+.attach-error {
+  margin: 0;
+  border: 1px solid #2a2f3a;
+  border-radius: 14px;
+  background: #1f232c;
+  font-size: 13px;
+}
+
+.reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px 8px 12px;
+  border-left: 4px solid var(--accent);
+}
+
+.reply-bar div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reply-bar strong {
+  color: var(--accent-soft);
+}
+
+.reply-bar span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+
+.select-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  color: var(--text-muted);
+}
+
+.select-bar span {
+  margin-right: 4px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.select-bar button {
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-soft);
+  font-size: 13px;
+}
+
+.call-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  color: var(--text);
+}
+
+.call-note span {
+  flex: 1;
+  min-width: 180px;
+}
+
+.call-note button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 16px;
+  background: #2a2f3a;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.composer-note {
+  padding: 8px 12px;
+  color: var(--text-muted);
+}
+
+.attach-error {
+  padding: 8px 12px;
+  border-color: rgba(224, 36, 58, 0.35);
+  background: rgba(40, 14, 20, 0.92);
+  color: #ff8b98;
+}
+
+/* The message box: a floating pill, with a big round send / mic button next to it. */
+.chat-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.composer-pill {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border: 1px solid #2a2f3a;
+  border-radius: 24px;
+  background: #1f232c;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  transition: border-color 0.15s;
+}
+
+.composer-pill:focus-within {
+  border-color: #3b4555;
+}
+
+.composer-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 6px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.composer-input::placeholder {
+  color: #7f8898;
+}
+
+/* ---- Menus that pop up above the message box ---- */
+
+.attach-menu,
+.emoji-pop,
+.media-grid {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  /* Above the invisible layer that closes them on an outside click (.scrim). */
+  z-index: 20;
+  border: 1px solid #2a2f3a;
+  border-radius: 16px;
+  background: #1f232c;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.attach-menu {
+  left: var(--gutter);
+  min-width: 270px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+
+.attach-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+}
+
+.attach-menu button:hover {
+  background: #2a2f3a;
+}
+
+.attach-menu i {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.attach-menu .is-photo {
+  background: #2e8bff;
+}
+
+.attach-menu .is-poll {
+  background: #e7962b;
+}
+
+.attach-menu .is-contact {
+  background: #2fa57e;
+}
+
+.attach-menu .is-sticker {
+  background: #d9539b;
+}
+
+.attach-menu .is-gif {
+  background: #7b61e8;
+}
+
+.emoji-pop {
+  right: calc(var(--gutter) + 56px);
+  display: grid;
+  grid-template-columns: repeat(9, 36px);
+  gap: 2px;
+  padding: 10px;
+}
+
+.emoji-pop button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 20px;
+}
+
+.emoji-pop button:hover {
+  background: #2a2f3a;
+}
+
+.media-grid {
+  left: var(--gutter);
+  right: var(--gutter);
+  padding: 12px;
+}
+
+.media-grid header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.media-grid header strong {
+  flex: 1;
+}
+
+.media-grid header button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 15px;
+  background: #2a2f3a;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.media-grid > div {
+  max-height: 260px;
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.media-grid > div button {
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+}
+
+.media-grid > div button:hover {
+  background: #2a2f3a;
+}
+
+.media-grid button img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+.media-grid p {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* "@" suggestions: above the message box here, and above the box in the Assistente. */
+.mention-list {
+  position: absolute;
+  left: var(--gutter, 12px);
+  right: var(--gutter, 12px);
+  bottom: calc(100% + 4px);
+  z-index: 6;
+  max-height: 260px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid #2a2f3a;
+  border-radius: 14px;
+  background: #1f232c;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.mention-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+}
+
+.mention-list button:hover,
+.mention-item.is-active {
+  background: #2a2f3a;
+}
+
+.mention-item span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mention-item em {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.mention-empty {
+  padding: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   isLocalMessage,
   layoutThread,
+  threadDays,
   mediaFields,
   pendingMessage,
   removeMessage,
@@ -147,4 +148,21 @@ test('thread layout: the same sender after midnight still starts a new group', (
     items.map((item) => (item.type === 'day' ? item.label : `${item.message.id}:${item.groupStart}`)),
     ['Ontem', 'x:true', 'Hoje', 'y:true'],
   )
+})
+
+test('thread days: each day holds its own messages, for one sticky date pill at a time', () => {
+  const at = (day: number, hour: number) => new Date(2026, 10, day, hour).getTime()
+  const days = threadDays(
+    [
+      serverMessage({ id: 'a', at: at(28, 10), fromMe: false }),
+      serverMessage({ id: 'b', at: at(28, 11), fromMe: false }),
+      serverMessage({ id: 'c', at: at(30, 9) }),
+    ],
+    at(30, 12),
+  )
+  assert.deepEqual(
+    days.map((day) => [day.label, day.rows.map((row) => `${row.message.id}${row.groupStart ? '*' : ''}`).join(' ')]),
+    [['Sábado', 'a* b'], ['Hoje', 'c*']],
+  )
+  assert.deepEqual(threadDays([]), [])
 })

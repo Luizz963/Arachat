@@ -71,6 +71,15 @@ export function saveAppLocked(locked: boolean) {
   localStorage.setItem('arachat-app-lock', locked ? '1' : '0')
 }
 
+/** Whether the Assistente panel is showing (it starts open). */
+export function loadAssistantOpen() {
+  return localStorage.getItem('arachat-assistant') !== '0'
+}
+
+export function saveAssistantOpen(open: boolean) {
+  localStorage.setItem('arachat-assistant', open ? '1' : '0')
+}
+
 export function loadPins() {
   return read<Record<string, string[]>>('arachat-pins', {})
 }

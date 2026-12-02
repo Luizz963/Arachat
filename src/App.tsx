@@ -121,12 +121,12 @@ function DemoBanner() {
 
 /** The sign-in screens until someone signs in on this browser, then the app. */
 function Screens() {
-  const { session } = useStore()
+  const { session, assistantOpen } = useStore()
   if (!session) return <Login />
   return (
-    <div className="app">
+    <div className={`app ${assistantOpen ? '' : 'no-assistant'}`}>
       <ChatPanel />
-      <CommandChat />
+      {assistantOpen ? <CommandChat /> : null}
       <ConfirmBar />
       <AppLock />
     </div>

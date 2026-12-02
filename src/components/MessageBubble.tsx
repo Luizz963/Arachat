@@ -1,4 +1,4 @@
-import { formatClock } from '../format'
+import { formatClock, nameColorFor } from '../format'
 import { captionOf } from '../messageText'
 import { Pop } from '../Spider'
 import type { ChatMessage, Contact, Participant } from '../types'
@@ -98,6 +98,7 @@ export function MessageBubble({
           <button
             type="button"
             className="bubble-author"
+            style={{ color: nameColorFor(message.authorId || message.authorName) }}
             onClick={() =>
               message.authorId && onOpenAuthor({ id: message.authorId, name: message.authorName || 'Contato', phone: '' })
             }
