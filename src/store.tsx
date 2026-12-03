@@ -40,7 +40,7 @@ type Store = {
   blasting: boolean
   setActiveContactId: (id: string | null) => void
   requestUi: (kind: LocalCommand, contactId: string, detail?: string) => void
-  noteCommand: (label: string, note: string, contactIds: string[]) => void
+  noteCommand: (label: string, note: string, contactIds: string[], steps?: string[]) => void
   uiRequest: { nonce: number; kind: LocalCommand; contactId: string; detail?: string } | null
   browseRequest: { nonce: number; mode: 'unread' | 'today' } | null
   requestBrowse: (mode: 'unread' | 'today') => void
@@ -117,6 +117,8 @@ type Store = {
     messageIds?: string[]
     said?: string
     quiet?: boolean
+    /** Already confirmed (e.g. the AI agent's plan): run it without asking again. */
+    confirmed?: boolean
   }) => Promise<void>
   logout: () => void
   /** Who signed in on this browser; null shows the sign-in screens. */
@@ -138,6 +140,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [photos, setPhotos] = useState<Record<string, string>>({})
   const [messagesByContact, setMessagesByContact] = useState<Record<string, ChatMessage[]>>({})
   const [activeContactId, setActiveContactIdState] = useState<string | null>(null)
+  const activeIdRef = useRef(activeContactId)
+  activeIdRef.current = activeContactId
   const [commandMessages, setCommandMessages] = useState<CommandMessage[]>(() => loadCommandLog())
   const [blasting, setBlasting] = useState(false)
   const [uiRequest, setUiRequest] = useState<Store['uiRequest']>(null)
@@ -217,6 +221,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })
     socket.on('message', (message: ChatMessage) => {
       setMessagesByContact((prev) => upsertMessage(prev, message))
+      // A new message in the chat you're looking at is read right away (no unread badge on it).
+      const onScreen = message.contactId === activeIdRef.current && !document.hidden && (!isPhone() || phoneViewRef.current === 'chat')
+      if (!message.fromMe && onScreen) socket.emit('read-chat', { contactId: message.contactId })
       if (!message.fromMe && Date.now() - message.at < 20_000) {
         const name = contactsRef.current.find((contact) => contact.id === message.contactId)?.name || 'Arachat'
         if (typeof Notification !== 'undefined') {
@@ -797,12 +804,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     socket.emit('typing', { contactId, on })
   }, [])
 
-  const noteCommand = useCallback((label: string, note: string, contactIds: string[]) => {
+  const noteCommand = useCallback((label: string, note: string, contactIds: string[], steps?: string[]) => {
     const at = Date.now()
     setCommandMessages((prev) => [
       ...prev,
       { id: crypto.randomUUID(), role: 'user', text: label, contactIds, at },
-      { id: crypto.randomUUID(), role: 'system', text: note, contactIds, at: at + 1 },
+      { id: crypto.randomUUID(), role: 'system', text: note, contactIds, at: at + 1, ...(steps?.length ? { steps } : {}) },
     ])
   }, [])
 

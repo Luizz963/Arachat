@@ -181,7 +181,8 @@ function basicWorld(text: string) {
   if (/^(oi|ol[aá]|eai|e a[ií]|bom dia|boa tarde|boa noite|tudo bem|hi|hello|hey|good morning|good afternoon|good evening|how are you)\b/i.test(text)) {
     return t('Oi. Pode perguntar ou pedir uma ação.')
   }
-  if (/\b(que horas|horas s[aã]o|hora agora|what time|the time|time is it)\b/i.test(text)) {
+  // Only "what time is it?": "que horas é a reunião?" is about a chat, not the clock.
+  if (/^\W*(que horas(?: s[aã]o| [eé] agora)?|horas s[aã]o|que hora [eé] agora|what time is it(?: now)?|what'?s the time(?: now)?)\W*$/i.test(text) || /\b(hora agora|time is it)\b/i.test(text)) {
     const time = new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(new Date())
     return t('Agora são {time}.', { time })
   }

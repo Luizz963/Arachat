@@ -70,12 +70,21 @@ export function words(source: string, flags = '') {
   return new RegExp(`${START}(?:${source})${END}`, `${flags}u`)
 }
 
+/** Words that start group names but say nothing about which group ("Grupo da Faculdade"). */
+const GENERIC_FIRST = new Set(['grupo', 'group', 'os', 'as', 'the', 'meu', 'my'])
+
+/** The first name, when it can stand for the chat: "Ana" for Ana Souza, never "grupo" for Grupo da Faculdade. */
+function firstName(contact: Contact) {
+  const first = fold(contact.name.trim()).split(/\s+/)[0] ?? ''
+  return first.length >= 3 && !(contact.isGroup && GENERIC_FIRST.has(first)) ? first : ''
+}
+
 export function nameForms(contact: Contact) {
   const full = fold(contact.name.trim())
-  const first = full.split(/\s+/)[0] ?? ''
+  const first = firstName(contact)
   const forms: string[] = []
   if (full.length >= 3) forms.push(full)
-  if (first.length >= 3 && first !== full) forms.push(first)
+  if (first && first !== full) forms.push(first)
   return forms
 }
 
@@ -253,8 +262,8 @@ export function looseContacts(input: string, contacts: Contact[]) {
   const extra: Contact[] = []
   let rest = fold(input)
   for (const contact of byNameLength(contacts)) {
-    const first = fold(contact.name.trim()).split(/\s+/)[0] ?? ''
-    if (first.length < 3) continue
+    const first = firstName(contact)
+    if (!first) continue
     const short = words(escapeRegExp(first))
     if (!short.test(rest)) continue
     extra.push(contact)
@@ -495,7 +504,8 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
   if (/\b(marca\b.*\bcomo lida|marcar como lida|marca lida|j[aá] li)\b/i.test(text)) {
     return { ...base, type: 'text', assist: 'mark-read', contactIds: loose.map((contact) => contact.id), label: t('Marcar como lida') }
   }
-  if (/\b(fala com|abre o n[uú]mero|conversa com)\b/i.test(text)) {
+  // "resume a conversa com o Bruno" is a summary, not "open the chat with Bruno".
+  if (/\b(fala com|abre o n[uú]mero|conversa com)\b/i.test(text) && !/\b(resumo|resumir|resume|pendente|pend[eê]ncias|sugere|sugerir)\b/i.test(text)) {
     const phone = phoneIn(original)
     if (phone) {
       const detail = messageParts(original, 'fala com|abre o numero|conversa com', [], [PHONE]).text
@@ -576,7 +586,8 @@ export function parseCommand(input: string, contacts: Contact[] = []): ParsedCom
       label: person ? t('Adicionar {name}', { name: person.name }) : t('Adicionar no grupo'),
     }
   }
-  if (/\b(tira dos favoritos|remover dos favoritos|tira o favorito)\b/i.test(text)) {
+  // "tira a Família dos favoritos": the chat's name can come between the words.
+  if (/\b(tira|tirar|retira|remove|remover)\b.*\bdos favoritos\b|\btira o favorito\b|\bdesfavorit/i.test(text)) {
     return { ...base, type: 'unpin', label: t('Tirar dos favoritos') }
   }
   if (/\bfixa a [uú]ltima\b|\bfixar a [uú]ltima\b|\bfixa a mensagem\b/i.test(text)) {
@@ -740,32 +751,6 @@ export const ASSISTANT_GUIDE: AssistantGuide = [
 
 export function assistantHelp() {
   return t('Abro conversa, resumo, mostro não lidas e mando com @nome. O que envia mensagem só sai depois que você confirma.')
-}
-
-/** The guide example that shares the most words with what was typed, to suggest after a miss. */
-export function closestExample(input: string, guide: AssistantGuide = ASSISTANT_GUIDE) {
-  const words = input
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word.length > 2)
-  let best = guide[0]?.examples[0] ?? ''
-  let score = 0
-  for (const section of guide) {
-    for (const example of section.examples) {
-      const hay = example
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/\p{M}/gu, '')
-      const next = words.reduce((total, word) => total + (hay.includes(word) ? 1 : 0), 0)
-      if (next > score) {
-        score = next
-        best = example
-      }
-    }
-  }
-  return best
 }
 
 export const LOCAL_NOTES: Record<LocalCommand, string> = {

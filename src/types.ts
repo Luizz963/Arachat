@@ -158,6 +158,8 @@ export type CommandMessage = {
   text: string
   contactIds?: string[]
   at: number
+  /** What the AI agent looked at before answering ("Li a conversa com Bruno"). */
+  steps?: string[]
 }
 
 export type ConnectionState = {

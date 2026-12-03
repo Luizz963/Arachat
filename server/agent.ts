@@ -1,64 +1,9 @@
 import http from 'node:http'
 import https from 'node:https'
 import tls from 'node:tls'
-import { serverLanguage, t } from './i18n.ts'
+import { t } from './i18n.ts'
+import { readCompletion, runAgent, type AgentInput, type AgentResult, type AgentStep, type CallModel, type ModelMessage, type ToolSpec } from './agent-loop.ts'
 import { currentKey, GEMINI_MODEL, GEMINI_URL, loadEnvFile, previewEnv, type AiSettingsInput, type AiSettingsView, type Env } from './ai-settings.ts'
-
-export type AgentDecision =
-  | { kind: 'answer'; text: string }
-  | { kind: 'action'; action: string; contacts: string[]; text: string; detail: string }
-
-export type AgentContext = {
-  text: string
-  active?: { name: string; group: boolean } | null
-  recent?: { from: string; text: string }[]
-  contacts?: { name: string; group: boolean }[]
-}
-
-const ACTIONS = new Set([
-  'open',
-  'send',
-  'reply',
-  'create-group',
-  'mute',
-  'unmute',
-  'archive',
-  'unarchive',
-  'pin',
-  'unpin',
-  'mark-read',
-  'info',
-  'close',
-  'search',
-])
-
-
-function parseDecision(raw: string): AgentDecision | null {
-  const start = raw.indexOf('{')
-  const end = raw.lastIndexOf('}')
-  if (start < 0 || end <= start) return null
-  let data: { kind?: string; text?: unknown; action?: string; contacts?: unknown; detail?: unknown }
-  try {
-    data = JSON.parse(raw.slice(start, end + 1))
-  } catch {
-    return null
-  }
-  if (data.kind === 'answer') {
-    const text = String(data.text || '').trim().slice(0, 500)
-    return { kind: 'answer', text: text || t('Não posso ajudar com isso.') }
-  }
-  if (data.kind === 'action' && data.action && ACTIONS.has(data.action)) {
-    const contacts = Array.isArray(data.contacts) ? data.contacts.map((item) => String(item)).filter(Boolean).slice(0, 8) : []
-    return {
-      kind: 'action',
-      action: data.action,
-      contacts,
-      text: String(data.text || '').trim().slice(0, 500),
-      detail: String(data.detail || '').trim().slice(0, 40),
-    }
-  }
-  return null
-}
 
 type Target = { url: string; key: string; model: string }
 
@@ -126,52 +71,80 @@ export async function testAiSettings(input: AiSettingsInput): Promise<{ ok: true
   }
 }
 
-export async function decide(ctx: AgentContext): Promise<{ ok: true; decision: AgentDecision } | { ok: false; missing?: boolean; error: string }> {
-  const target = await endpoint()
-  if (!target) return { ok: false, missing: true, error: t('Sem modelo configurado') }
-  const names = (ctx.contacts || []).slice(0, 80).map((item) => `${item.name}${item.group ? ' (grupo)' : ''}`)
-  const recent = (ctx.recent || [])
-    .slice(-6)
-    .map((item) => `${item.from}: ${item.text}`)
-    .join('\n')
-  const system = [
-    'Você lê o pedido do usuário e decide. Responda somente um JSON, sem texto fora dele.',
-    'Pergunta: {"kind":"answer","text":"a resposta"}. Hora, data e conta simples são pergunta: use a data e a hora informadas e responda. Só use "Não posso ajudar com isso." quando não for sobre as conversas do Arachat, nem hora, data ou conta.',
-    'Ação no Arachat: {"kind":"action","action":"...","contacts":["Nome"],"text":"...","detail":""}. Não diga que já fez a ação.',
-    'Ações: open, send, reply, create-group, mute, unmute, archive, unarchive, pin, unpin, mark-read, info, close, search.',
-    'create-group: text é o nome do grupo e contacts são as outras pessoas. O usuário já entra.',
-    'send e reply: text é a mensagem. mute: detail é 8h, 1w ou forever. pin favorita a conversa.',
-    'Use só nomes que estejam na lista.',
-    // The app can be in English: the request and the answer then are too.
-    serverLanguage() === 'en' ? 'O usuário escreve em inglês: o "text" das respostas e das mensagens vai em inglês. Se não puder ajudar, responda "I can\'t help with that.".' : '',
-  ]
-    .filter(Boolean)
-    .join('\n')
-  const now = new Intl.DateTimeFormat(serverLanguage() === 'en' ? 'en-US' : 'pt-BR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date())
-  const user = [
-    `Agora: ${now}.`,
-    ctx.active ? `Conversa aberta: ${ctx.active.name}${ctx.active.group ? ' (grupo)' : ''}` : 'Nenhuma conversa aberta.',
-    recent ? `Últimas mensagens:\n${recent}` : '',
-    names.length ? `Contatos: ${names.join(', ')}` : '',
-    `Pedido: ${ctx.text}`,
-  ]
-    .filter(Boolean)
-    .join('\n\n')
+/**
+ * The Assistant's AI agent (server/agent-loop.ts) with the model set up on this computer.
+ * `onStep` reports what the agent reads while it works.
+ */
+export async function askAgent(
+  input: AgentInput,
+  onStep?: (step: AgentStep) => void,
+): Promise<{ ok: true; result: AgentResult } | { ok: false; missing?: boolean; error: string }> {
+  const model = await connectModel()
+  if (!model) return { ok: false, missing: true, error: t('Sem modelo configurado') }
   try {
-    const content = await complete(target, system, user)
-    const decision = parseDecision(content)
-    if (!decision) return { ok: false, error: t('O modelo não devolveu uma decisão válida') }
-    return { ok: true, decision }
+    const result = await runAgent(input, model.call, onStep)
+    return { ok: true, result }
   } catch (error) {
     const message = error instanceof Error ? error.message : t('O modelo não respondeu')
     console.error('[arachat] modelo', message)
     return { ok: false, error: message }
+  }
+}
+
+/**
+ * The model set up on this computer, ready for the agent, or null when there is none.
+ * `fallback: false` stays on that one model (the evals compare one model at a time).
+ */
+export async function connectModel(options: { fallback?: boolean } = {}): Promise<{ call: CallModel; model: string } | null> {
+  const target = await endpoint()
+  if (!target) return null
+  return { model: target.model, call: (messages, tools) => chat(target, messages, tools, options.fallback ?? true) }
+}
+
+/** One OpenAI-style /chat/completions call with tools. Gemini, Ollama and OpenAI all speak it. */
+async function chat(target: Target, messages: ModelMessage[], tools: ToolSpec[], fallback = true) {
+  const gemini = target.url.includes('generativelanguage.googleapis.com')
+  const models = gemini && fallback ? [...new Set([target.model, GEMINI_MODEL, 'gemini-3.6-flash'])] : [target.model]
+  let last = t('O modelo não respondeu')
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let response: { status: number; text: string }
+      try {
+        response = await postJson(
+          target.url,
+          { 'content-type': 'application/json', ...(target.key ? { authorization: `Bearer ${target.key}` } : {}) },
+          JSON.stringify({ model, temperature: 0, messages, ...(tools.length ? { tools, tool_choice: 'auto' } : {}) }),
+        )
+      } catch (error) {
+        last = error instanceof Error ? error.message : last
+        continue
+      }
+      if (response.status === 429 || response.status === 503) {
+        last = t('O modelo está cheio. Tente de novo em alguns segundos.')
+        await sleep(1200)
+        continue
+      }
+      if (response.status < 200 || response.status >= 300) {
+        const detail = errorDetail(response.text)
+        const message = detail ? t('O modelo recusou: {detail}', { detail: detail.slice(0, 180) }) : t('O modelo não respondeu')
+        if (/no longer available|not found|is not supported/i.test(detail)) {
+          last = message
+          break
+        }
+        throw new Error(message)
+      }
+      return readCompletion(JSON.parse(response.text))
+    }
+  }
+  throw new Error(last)
+}
+
+function errorDetail(raw: string) {
+  try {
+    const parsed = JSON.parse(raw) as { error?: { message?: string } } | { error?: { message?: string } }[]
+    return (Array.isArray(parsed) ? parsed[0]?.error?.message : parsed.error?.message) || ''
+  } catch {
+    return ''
   }
 }
 

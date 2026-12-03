@@ -3,9 +3,9 @@ import { formatClock } from '../format'
 import { AtIcon, AttachIcon, ClockIcon, CloseIcon, GearIcon, ListIcon, MessageIcon, MicIcon, SearchIcon, SendIcon, SparkleIcon, UsersIcon } from '../icons'
 import { AiSettingsDialog, aiLabel, useAiSettings } from './AiSettings'
 import { answerQuestion, instantAnswer, pendingDigest, suggestReply, summarizeChat, todayDigest, unreadDigest } from '../assist'
-import { request } from '../api'
-import { LOCAL_NOTES, assistantHelp, closestExample, fold, looseContacts, messageMentions, type ParsedCommand } from '../commands'
-import { assistantGuide, parseRequest } from '../commands-en'
+import { request, socket } from '../api'
+import { LOCAL_NOTES, assistantHelp, fold, looseContacts, messageMentions, type ParsedCommand } from '../commands'
+import { parseRequest } from '../commands-en'
 import { language, t } from '../i18n'
 import { usePhone } from '../layout'
 import { Spider } from '../Spider'
@@ -79,9 +79,25 @@ function detectAction(action: CommandAction, input: string, file: CommandFile | 
   return action
 }
 
-type AgentDecision =
-  | { kind: 'answer'; text: string }
-  | { kind: 'action'; action: string; contacts: string[]; text: string; detail: string }
+/** What the AI agent (server/agent-loop.ts) sends back: its answer, what it read, and its plan. */
+type AgentStep = { kind: 'list' | 'read' | 'search'; text: string }
+type AgentAction = { action: string; contactIds: string[]; text: string; label: string }
+type AgentReply = { answer: string; steps: AgentStep[]; actions: AgentAction[] }
+
+/** The app command for each change the agent can plan. "open" is not here: it runs without a confirmation. */
+const AGENT_COMMANDS: Record<string, CommandAction> = {
+  send: 'text',
+  reply: 'reply',
+  react: 'react',
+  poll: 'poll',
+  group: 'group',
+  mute: 'mute',
+  unmute: 'unmute',
+  archive: 'archive',
+  unarchive: 'unarchive',
+  pin: 'pin',
+  unpin: 'unpin',
+}
 
 function placeholderFor(action: CommandAction, hasContacts: boolean) {
   // Short, so the hint fits on one line of the box.
@@ -156,11 +172,25 @@ export function CommandChat() {
 
   // What the person asked while the AI is still thinking; the spider "types" under it.
   const [thinking, setThinking] = useState<string | null>(null)
+  // What the agent reads while it thinks, shown live under the request.
+  const [liveSteps, setLiveSteps] = useState<AgentStep[]>([])
+
+  useEffect(() => {
+    if (!thinking) {
+      setLiveSteps([])
+      return
+    }
+    const onStep = (step: AgentStep) => setLiveSteps((prev) => [...prev, step])
+    socket.on('agent:step', onStep)
+    return () => {
+      socket.off('agent:step', onStep)
+    }
+  }, [thinking])
 
   useEffect(() => {
     const node = logRef.current
     if (node) node.scrollTop = node.scrollHeight
-  }, [commandMessages.length, thinking])
+  }, [commandMessages.length, thinking, liveSteps.length])
 
   function addContact(contact: Contact) {
     setSelected((prev) => (prev.some((item) => item.id === contact.id) ? prev : [...prev, contact]))
@@ -462,107 +492,34 @@ export function CommandChat() {
     }
   }
 
-  async function askModel(template: string) {
-    const ranked = [...contacts].sort((a, b) => b.lastAt - a.lastAt)
-    const named = ranked.filter((contact) => {
-      const first = contact.name.trim().split(/\s+/)[0] ?? ''
-      return first.length >= 3 && template.toLowerCase().includes(first.toLowerCase())
-    })
-    const pool = [...named, ...ranked]
-      .filter((contact, index, list) => list.findIndex((item) => item.id === contact.id) === index)
-      .slice(0, 80)
-    const active = contacts.find((contact) => contact.id === activeContactId) ?? null
-    const recent = active
-      ? (messagesByContact[active.id] ?? []).slice(-6).map((message) => ({
-          from: message.fromMe ? t('você') : message.authorName || active.name,
-          text: (message.text || message.kind || '').replace(/\s+/g, ' ').slice(0, 140),
-        }))
-      : []
-    // The server retries up to 3 models with a 45s timeout each, so give it room before giving up.
-    const result = await request<{ missing?: boolean; decision?: AgentDecision }>(
-      'decide',
-      {
-        text: template,
-        active: active ? { name: active.name, group: active.isGroup } : null,
-        recent,
-        contacts: pool.map((contact) => ({ name: contact.name, group: contact.isGroup })),
-      },
-      300_000,
-    )
+  async function askAgent(template: string) {
+    // The last lines of this conversation, so "and to Bruno too" makes sense to the agent.
+    const history = commandMessages.slice(-6).map((message) => ({ role: message.role === 'user' ? ('user' as const) : ('assistant' as const), text: message.text }))
+    // The server may try a few models, each with its own timeout, so give it room before giving up.
+    const result = await request<{ missing?: boolean; result?: AgentReply }>('agent', { text: template, activeId: activeContactId, history }, 300_000)
     if (result.missing) return null
-    if (!result.ok || !result.decision) throw new Error(result.error || t('O modelo não respondeu'))
-    return result.decision
+    if (!result.ok || !result.result) throw new Error(result.error || t('O modelo não respondeu'))
+    return result.result
   }
 
-  async function applyDecision(said: string, decision: AgentDecision) {
-    if (decision.kind === 'answer') {
-      // A bare "can't help" is a dead end; point to the closest command the assistant does know.
-      const declined = /^(n[aã]o posso ajudar|i can'?t help)/i.test(decision.text.trim())
-      noteCommand(said, declined ? t('Não entendi esse pedido. Tente algo como: “{example}”', { example: closestExample(said, assistantGuide()) }) : decision.text, [])
-      return
+  /** Shows the agent's answer and steps; its plan (if any) waits for ONE confirmation. */
+  function applyAgent(said: string, reply: AgentReply) {
+    const known = (id: string) => contacts.some((contact) => contact.id === id)
+    const actions = reply.actions.filter((item) => item.contactIds.length > 0 && item.contactIds.every(known))
+    const changes = actions.filter((item) => item.action in AGENT_COMMANDS)
+    const ids = [...new Set(actions.flatMap((item) => item.contactIds))].slice(0, 4)
+    noteCommand(said, reply.answer, ids, reply.steps.map((step) => step.text))
+    const opened = actions.filter((item) => item.action === 'open').at(-1)?.contactIds[0]
+    if (opened) {
+      remember(opened)
+      setActiveContactId(opened)
     }
-    const people: Contact[] = []
-    for (const name of decision.contacts) {
-      const hit = looseContacts(name, contacts)[0]
-      if (hit && !people.some((item) => item.id === hit.id)) people.push(hit)
-    }
-    const active = contacts.find((contact) => contact.id === activeContactId) ?? null
-    const target = people[0]?.id || active?.id || ''
-    const named = people[0] || active
-    if (decision.action === 'close' || decision.action === 'info' || decision.action === 'open' || decision.action === 'mark-read') {
-      if (!target || !named) throw new Error(t('Não achei essa conversa'))
-      if (decision.action === 'close') {
-        requestUi('close', target)
-        noteCommand(said, LOCAL_NOTES.close, [target])
-        return
+    if (!changes.length) return
+    const plan = changes.length === 1 ? changes[0]!.label : changes.map((item, index) => `${index + 1}. ${item.label}`).join('\n')
+    askConfirm(`${t('A Fofa preparou isto:')}\n${plan}`, async () => {
+      for (const item of changes) {
+        await runCommand({ type: AGENT_COMMANDS[item.action]!, contactIds: item.contactIds, text: item.text, said, quiet: true, confirmed: true })
       }
-      if (decision.action === 'info') {
-        requestUi('info', target)
-        noteCommand(said, LOCAL_NOTES.info, [target])
-        return
-      }
-      setActiveContactId(target)
-      noteCommand(said, decision.action === 'mark-read' ? t('Marquei {name} como lida.', { name: named.name }) : t('Abri {name}.', { name: named.name }), [target])
-      return
-    }
-    if (decision.action === 'search') {
-      await runFind(said, decision.text || '')
-      return
-    }
-    if (decision.action === 'create-group') {
-      const members = people.filter((person) => !person.isGroup)
-      if (!decision.text) throw new Error(t('Faltou o nome do grupo'))
-      if (!members.length) throw new Error(t('Não achei quem entra no grupo'))
-      askConfirm(t('Criar o grupo “{name}” com {people}?', { name: decision.text, people: members.map((person) => person.name).join(t(' e ')) }), async () => {
-        await runCommand({
-          type: 'group',
-          contactIds: members.map((person) => person.id),
-          text: decision.text,
-          said,
-          quiet: true,
-        })
-      })
-      return
-    }
-    const chatAction = ['mute', 'unmute', 'archive', 'unarchive', 'pin', 'unpin', 'send', 'reply'].includes(decision.action)
-    if (!chatAction) {
-      noteCommand(said, t('Não posso ajudar com isso.'), [])
-      return
-    }
-    const contactIds = people.length ? people.map((person) => person.id) : target ? [target] : []
-    if (!contactIds.length) throw new Error(t('Não achei essa conversa'))
-    if (decision.action === 'send' || decision.action === 'reply') {
-      // The model can only send text. A photo/file request, or an empty text, must not become a blank message.
-      if (/\b(foto|imagem|figurinha|video|audio|arquivo|documento|pdf|gif|photo|picture|image|sticker|file|document)\b/.test(fold(said))) {
-        throw new Error(t('Para mandar foto ou arquivo, anexe pelo 📎 aqui embaixo e escreva, tipo: manda foto pro André'))
-      }
-      if (!decision.text.trim()) throw new Error(t('Diga o que enviar, tipo: manda oi pro André'))
-    }
-    await runCommand({
-      type: decision.action === 'reply' ? 'reply' : decision.action === 'send' ? 'text' : (decision.action as CommandAction),
-      contactIds,
-      text: decision.action === 'mute' ? (decision.detail === '8h' || decision.detail === '1w' ? decision.detail : 'forever') : decision.text,
-      said,
     })
   }
 
@@ -630,6 +587,28 @@ export function CommandChat() {
       setError(t('O app não envia localização. Mande pelo celular.'))
       return
     }
+    // With an AI set up, the agent goes first: it understands requests with several parts and
+    // reads the chats before acting. The app's own rules answer when there is no AI, or when the
+    // AI fails (no internet, limit reached), so the Assistant keeps working either way.
+    let agentTried = false
+    if (aiSettings?.ready && ready && template && action === 'text' && !file && !selected.length) {
+      agentTried = true
+      setInput('')
+      setError('')
+      setOpenPicker(false)
+      setThinking(template)
+      try {
+        const reply = await askAgent(template)
+        if (reply) {
+          applyAgent(template, reply)
+          return
+        }
+      } catch {
+        // Falls through to the rules below.
+      } finally {
+        setThinking(null)
+      }
+    }
     const parsed = parseRequest(template, contacts)
     const unrecognized = Boolean(template) && !parsed && !selected.length
     if (!ready && parsed?.assist !== 'help' && parsed?.assist !== 'lock-app' && !unrecognized) {
@@ -640,13 +619,13 @@ export function CommandChat() {
       setInput('')
       setError('')
       setOpenPicker(false)
-      if (action === 'text' && !file) {
+      if (action === 'text' && !file && !agentTried) {
         setThinking(template)
         try {
-          const decision = await askModel(template)
+          const reply = await askAgent(template)
           setThinking(null)
-          if (decision) {
-            await applyDecision(template, decision)
+          if (reply) {
+            applyAgent(template, reply)
             return
           }
         } catch (caught) {
@@ -921,6 +900,7 @@ export function CommandChat() {
                   </>
                 ) : (
                   <>
+                    {message.steps?.length ? <AgentSteps steps={message.steps} /> : null}
                     <p>{message.text}</p>
                     <div className="cmd-jump">
                       {(message.contactIds ?? []).map((id) => {
@@ -945,6 +925,7 @@ export function CommandChat() {
             <article className="cmd-msg user">
               <p>{thinking}</p>
             </article>
+            {liveSteps.length ? <AgentSteps steps={liveSteps.map((step) => step.text)} live /> : null}
             <div className="cmd-typing" role="status">
               <Spider size={36} typing />
               <span className="typing-bubble">
@@ -1103,5 +1084,19 @@ export function CommandChat() {
         </div>
       </div>
     </aside>
+  )
+}
+
+/** What the agent looked at: small lines above its answer ("🔎 Li a conversa com Bruno"). */
+function AgentSteps({ steps, live = false }: { steps: string[]; live?: boolean }) {
+  return (
+    <ul className={`agent-steps${live ? ' live' : ''}`} aria-label={t('O que a Fofa olhou')}>
+      {steps.map((step, index) => (
+        <li key={`${index}-${step}`}>
+          <SearchIcon />
+          <span>{step}</span>
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -16,5 +16,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["server/**/*.ts", "tests/**/*.ts"]
+  "include": ["server/**/*.ts", "tests/**/*.ts", "evals/**/*.ts"]
 }

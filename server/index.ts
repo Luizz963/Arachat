@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { Server } from 'socket.io'
-import { decide, testAiSettings, withStatus, type AgentContext } from './agent.ts'
+import { askAgent, testAiSettings, withStatus } from './agent.ts'
+import type { AgentInput } from './agent-loop.ts'
 import { readAiSettings, saveAiSettings, type AiSettingsInput } from './ai-settings.ts'
 import { APP_ORIGINS, isAllowedOrigin } from './origin.ts'
 import { getState, setChatLanguage, startChats, stopChats } from './chats.ts'
@@ -33,8 +34,12 @@ io.on('connection', (socket) => {
   if (isLang(lang)) setChatLanguage(lang)
   registerChatHandlers(socket)
 
-  socket.on('decide', async (ctx: AgentContext, ack) => {
-    const result = await decide(ctx || { text: '' })
+  // The Assistant's AI agent. What it reads is sent as it happens, so the app can show its steps.
+  socket.on('agent', async (input: AgentInput, ack) => {
+    const result = await askAgent(
+      { text: String(input?.text || '').slice(0, 2000), activeId: input?.activeId ?? null, history: Array.isArray(input?.history) ? input.history : [] },
+      (step) => socket.emit('agent:step', step),
+    )
     ack?.(result)
   })
 

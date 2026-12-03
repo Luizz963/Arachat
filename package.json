@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "dev:demo": "vite --mode demo",
     "build:demo": "tsc -b && vite build --mode demo",
-    "test": "node ./node_modules/tsx/dist/cli.mjs --test tests/*.test.ts"
+    "test": "node ./node_modules/tsx/dist/cli.mjs --test tests/*.test.ts",
+    "eval": "node --use-system-ca ./node_modules/tsx/dist/cli.mjs evals/run.ts"
   },
   "dependencies": {
     "react": "^19.2.0",

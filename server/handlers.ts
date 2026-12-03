@@ -197,6 +197,11 @@ export function registerChatHandlers(socket: ClientSocket) {
     ack?.({ ok: true, messages })
   })
 
+  // A message arrived in the chat that is open on the screen: it's read, not unread.
+  socket.on('read-chat', ({ contactId }: { contactId?: string }) => {
+    if (contactId) void markRead(contactId)
+  })
+
   // Sign-in. No SMS service yet: the code comes back to the app to show on screen (it's also
   // printed here). Real accounts will also need a session token; for now there's one profile.
   socket.on('auth:request-code', ({ country, phone }: { country?: string; phone?: string }, ack) => {

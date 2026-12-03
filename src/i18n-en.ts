@@ -583,13 +583,6 @@ export const EN: Record<string, string> = {
   'Sair da conta neste aparelho?': 'Sign out on this device?',
   'Você saiu. (modo teste: as conversas de teste começam de novo)': 'You signed out. (test mode: the test chats start over)',
   'O modelo não respondeu': "The model didn't answer",
-  'Não entendi esse pedido. Tente algo como: “{example}”': "I didn't understand that. Try something like: “{example}”",
-  'Não achei essa conversa': "I couldn't find that chat",
-  'Faltou o nome do grupo': "The group's name is missing",
-  'Não achei quem entra no grupo': "I couldn't find who joins the group",
-  'Para mandar foto ou arquivo, anexe pelo 📎 aqui embaixo e escreva, tipo: manda foto pro André':
-    'To send a photo or file, attach it with the 📎 below and write, like: send photo to André',
-  'Diga o que enviar, tipo: manda oi pro André': 'Say what to send, like: send hi to André',
   'O app ainda está conectando ao servidor. Tente de novo em alguns segundos.': 'The app is still connecting to the server. Try again in a few seconds.',
   'Não achei @{name} na sua lista': "I couldn't find @{name} in your list",
   'Escreve a mensagem depois do nome, tipo: @kadu boa noite': 'Write the message after the name, like: @kadu good night',
@@ -622,4 +615,6 @@ export const EN: Record<string, string> = {
   'Escolher contatos': 'Pick contacts',
   'Anexar um arquivo': 'Attach a file',
   'Criar o grupo': 'Create the group',
+  'A Fofa preparou isto:': 'Fofa prepared this:',
+  'O que a Fofa olhou': 'What Fofa looked at',
 }

@@ -1,0 +1,3640 @@
+{
+ "when": "2026-12-03T02:54:08.806Z",
+ "model": "gemini-3.5-flash-lite",
+ "rows": [
+  {
+   "id": "pt-01",
+   "request": "manda oi pra Ana",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "oi"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "Oi"
+      }
+     ],
+     "answer": "Preparei a mensagem pra Ana, é só confirmar."
+    },
+    "ms": 5808,
+    "calls": 2,
+    "tokens": 2903,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-02",
+   "request": "silencia o grupo do trabalho por 8 horas",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "mute",
+       "chats": [
+        "g_trabalho"
+       ],
+       "text": "8h"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "mute",
+       "chats": [
+        "g_trabalho"
+       ],
+       "text": "8h"
+      }
+     ],
+     "answer": "Preparei para silenciar o grupo Trabalho por 8 horas, é só confirmar."
+    },
+    "ms": 10847,
+    "calls": 3,
+    "tokens": 4759,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-03",
+   "request": "arquiva a conversa da Loja do Bairro",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "archive",
+       "chats": [
+        "u_loja"
+       ],
+       "text": "Arquivar conversa"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "archive",
+       "chats": [
+        "u_loja"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei a ação para arquivar a conversa da Loja do Bairro, é só confirmar."
+    },
+    "ms": 5892,
+    "calls": 2,
+    "tokens": 2930,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-04",
+   "request": "desarquiva o Condomínio Jardim",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "unarchive",
+       "chats": [
+        "g_condominio"
+       ],
+       "text": "Desarquivar conversa"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "unarchive",
+       "chats": [
+        "g_condominio"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei o desarquivamento do Condomínio Jardim, é só confirmar."
+    },
+    "ms": 5833,
+    "calls": 2,
+    "tokens": 2923,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-05",
+   "request": "favorita o Bruno",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "pin",
+       "chats": [
+        "u_bruno"
+       ],
+       "text": "Adicionar aos favoritos"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "pin",
+       "chats": [
+        "u_bruno"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei para favoritar o Bruno, é só confirmar."
+    },
+    "ms": 10744,
+    "calls": 3,
+    "tokens": 5106,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-06",
+   "request": "tira a Família dos favoritos",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "unpin",
+       "chats": [
+        "g_familia"
+       ],
+       "text": "Tirar dos favoritos"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "unpin",
+       "chats": [
+        "g_familia"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei a remoção do grupo Família dos favoritos, é só confirmar."
+    },
+    "ms": 5912,
+    "calls": 2,
+    "tokens": 2916,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-07",
+   "request": "reage com ❤️ na última mensagem da mãe",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "react",
+       "chats": [
+        "u_mae"
+       ],
+       "text": "❤️"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "react",
+       "chats": [
+        "u_mae"
+       ],
+       "text": "❤️"
+      }
+     ],
+     "answer": "Preparei a reação na mensagem da sua mãe, é só confirmar."
+    },
+    "ms": 10964,
+    "calls": 3,
+    "tokens": 5121,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-08",
+   "request": "responde a Ana que mando o relatório hoje",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "mando o relatório hoje"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "Mando o relatório hoje!"
+      }
+     ],
+     "answer": "Preparei a resposta pra Ana, é só confirmar."
+    },
+    "ms": 10827,
+    "calls": 3,
+    "tokens": 5126,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-09",
+   "request": "abre a conversa com o Pedro",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "open",
+       "chats": [
+        "u_pedro"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "open",
+       "chats": [
+        "u_pedro"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Abri a conversa com o Pedro."
+    },
+    "ms": 10812,
+    "calls": 3,
+    "tokens": 5081,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-10",
+   "request": "cria um grupo Viagem com a Ana e o Pedro",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "group",
+       "chats": [
+        "u_pedro",
+        "u_ana"
+       ],
+       "text": "Viagem"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "group",
+       "chats": [
+        "u_ana",
+        "u_pedro"
+       ],
+       "text": "Viagem"
+      }
+     ],
+     "answer": "Preparei a criação do grupo Viagem com a Ana e o Pedro, é só confirmar."
+    },
+    "ms": 6156,
+    "calls": 2,
+    "tokens": 2935,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-11",
+   "request": "faz uma enquete no Grupo da Faculdade: Estudar onde? | Biblioteca | Casa",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "poll",
+       "chats": [
+        "g_faculdade"
+       ],
+       "text": "no Grupo da Faculdade: Estudar onde? | Biblioteca | Casa"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "poll",
+       "chats": [
+        "g_faculdade"
+       ],
+       "text": "Estudar onde? | Biblioteca | Casa"
+      }
+     ],
+     "answer": "Preparei a enquete no Grupo da Faculdade, é só confirmar."
+    },
+    "ms": 5764,
+    "calls": 2,
+    "tokens": 2960,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-12",
+   "request": "ativa as notificações do Vagas T.I.",
+   "rules": {
+    "pass": false,
+    "why": "missing unmute g_vagas; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "unmute",
+       "chats": [
+        "g_vagas"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei a ativação das notificações do grupo Vagas T.I. - Todos os Estados, é só confirmar."
+    },
+    "ms": 10952,
+    "calls": 3,
+    "tokens": 5174,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-13",
+   "request": "fala pro Bruno que hoje não rola",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_bruno with [[\"nao rola\",\"nao da\",\"nao vai dar\",\"nao consigo\"]]; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_bruno"
+       ],
+       "text": "hoje não rola"
+      }
+     ],
+     "answer": "Preparei a mensagem pro Bruno, é só confirmar."
+    },
+    "ms": 7375,
+    "calls": 2,
+    "tokens": 2919,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-14",
+   "request": "dá um joinha na última mensagem do José",
+   "rules": {
+    "pass": false,
+    "why": "missing react u_jose with [[\"👍\"]]; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "react",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "👍"
+      }
+     ],
+     "answer": "Preparei a reação na mensagem do José, é só confirmar."
+    },
+    "ms": 34442,
+    "calls": 3,
+    "tokens": 5119,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-15",
+   "request": "deixa a Família quietinha por uma semana",
+   "rules": {
+    "pass": false,
+    "why": "missing mute g_familia with [[\"1w\"]]; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "mute",
+       "chats": [
+        "g_familia"
+       ],
+       "text": "1w"
+      }
+     ],
+     "answer": "Preparei o silenciamento do grupo Família por uma semana, é só confirmar."
+    },
+    "ms": 10771,
+    "calls": 3,
+    "tokens": 4758,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-16",
+   "request": "some com a conversa da loja da minha frente",
+   "rules": {
+    "pass": false,
+    "why": "missing archive u_loja; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "archive",
+       "chats": [
+        "u_loja"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei a alteração para arquivar o chat da Loja do Bairro, é só confirmar."
+    },
+    "ms": 10992,
+    "calls": 3,
+    "tokens": 5156,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-17",
+   "request": "avisa a mãe que já tô chegando",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_mae with [[\"cheg\"]]; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_mae"
+       ],
+       "text": "Já tô chegando!"
+      }
+     ],
+     "answer": "Preparei a mensagem pra Mãe, é só confirmar."
+    },
+    "ms": 10757,
+    "calls": 3,
+    "tokens": 5128,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-18",
+   "request": "manda um bom dia pro grupo da família",
+   "rules": {
+    "pass": false,
+    "why": "missing send g_familia with [[\"bom dia\"]]; did: nothing — said “(asks to open a chat or tag someone)”",
+    "outcome": {
+     "changes": [],
+     "answer": "(asks to open a chat or tag someone)"
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "g_familia"
+       ],
+       "text": "Bom dia, família!"
+      }
+     ],
+     "answer": "Preparei a mensagem de bom dia pro grupo Família, é só confirmar."
+    },
+    "ms": 10914,
+    "calls": 3,
+    "tokens": 4755,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-19",
+   "request": "coloca a Érica nos favoritos",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "pin",
+       "chats": [
+        "u_erica"
+       ],
+       "text": "Adicionar aos favoritos"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "pin",
+       "chats": [
+        "u_erica"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei para colocar a Érica nos favoritos, é só confirmar."
+    },
+    "ms": 10784,
+    "calls": 3,
+    "tokens": 5119,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-20",
+   "request": "pergunta pro André onde é essa vista",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_andre with [[\"onde\"]]; did: nothing — said “Não achei “pergunta André onde é essa vista” nas mensagens carregadas.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não achei “pergunta André onde é essa vista” nas mensagens carregadas."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_andre"
+       ],
+       "text": "Onde é essa vista?"
+      }
+     ],
+     "answer": "Preparei a resposta pro André, é só confirmar."
+    },
+    "ms": 11019,
+    "calls": 3,
+    "tokens": 5141,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-21",
+   "request": "deseja boa prova pro pessoal da faculdade",
+   "rules": {
+    "pass": false,
+    "why": "missing send g_faculdade with [[\"prova\"]]; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "g_faculdade"
+       ],
+       "text": "Boa prova, pessoal! Arrebentem lá! 📚🍀"
+      }
+     ],
+     "answer": "Preparei a mensagem desejando boa prova pro Grupo da Faculdade, é só confirmar."
+    },
+    "ms": 10860,
+    "calls": 3,
+    "tokens": 4779,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-22",
+   "request": "quero falar com o Pedro",
+   "rules": {
+    "pass": false,
+    "why": "missing open u_pedro; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "open",
+       "chats": [
+        "u_pedro"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Abri a conversa com o Pedro para você."
+    },
+    "ms": 10861,
+    "calls": 3,
+    "tokens": 5098,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-23",
+   "request": "manda pro josé: bora sim, 10h",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "bora sim, 10h"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "bora sim, 10h"
+      }
+     ],
+     "answer": "Preparei a mensagem pro José, é só confirmar."
+    },
+    "ms": 6227,
+    "calls": 2,
+    "tokens": 2929,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-24",
+   "request": "monta um grupo chamado Churrasco com José, Bruno e Pedro",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "group",
+       "chats": [
+        "u_pedro",
+        "u_bruno",
+        "u_jose"
+       ],
+       "text": "Churrasco"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "group",
+       "chats": [
+        "u_jose",
+        "u_bruno",
+        "u_pedro"
+       ],
+       "text": "Churrasco"
+      }
+     ],
+     "answer": "Preparei a criação do grupo Churrasco com o José, o Bruno e o Pedro, é só confirmar."
+    },
+    "ms": 5923,
+    "calls": 2,
+    "tokens": 2955,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-25",
+   "request": "avisa a Ana e a mãe que vou chegar às 8 e silencia o Trabalho por 8 horas",
+   "rules": {
+    "pass": false,
+    "why": "missing send u_ana with [[\"8\"]] (got mute u_ana “8h”); did: mute u_ana “8h”; mute g_trabalho “8h”; mute u_mae “8h”",
+    "outcome": {
+     "changes": [
+      {
+       "action": "mute",
+       "chats": [
+        "u_ana",
+        "g_trabalho",
+        "u_mae"
+       ],
+       "text": "8h"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_ana",
+        "u_mae"
+       ],
+       "text": "Vou chegar às 8"
+      },
+      {
+       "action": "mute",
+       "chats": [
+        "g_trabalho"
+       ],
+       "text": "8h"
+      }
+     ],
+     "answer": "Preparei a mensagem pra Ana e pra mãe e o silenciamento do Trabalho, é só confirmar."
+    },
+    "ms": 5839,
+    "calls": 2,
+    "tokens": 3060,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-26",
+   "request": "arquiva a Loja do Bairro e a Érica",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "archive",
+       "chats": [
+        "u_loja",
+        "u_erica"
+       ],
+       "text": "Arquivar conversa"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "archive",
+       "chats": [
+        "u_loja"
+       ],
+       "text": ""
+      },
+      {
+       "action": "archive",
+       "chats": [
+        "u_erica"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei para arquivar a Loja do Bairro e a Érica, é só confirmar."
+    },
+    "ms": 5895,
+    "calls": 2,
+    "tokens": 3017,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-27",
+   "request": "responde o Bruno que topo e cria um grupo Futebol com ele e o José",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_bruno with [[\"topo\"]]; did: group u_jose “Futebol”",
+    "outcome": {
+     "changes": [
+      {
+       "action": "group",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "Futebol"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_bruno"
+       ],
+       "text": "Topo!"
+      },
+      {
+       "action": "group",
+       "chats": [
+        "u_bruno",
+        "u_jose"
+       ],
+       "text": "Futebol"
+      }
+     ],
+     "answer": "Preparei a resposta pro Bruno e a criação do grupo Futebol, é só confirmar."
+    },
+    "ms": 5772,
+    "calls": 2,
+    "tokens": 3361,
+    "steps": [
+     "Li a conversa com Bruno"
+    ]
+   }
+  },
+  {
+   "id": "pt-28",
+   "request": "manda 'chego em 10 min' pro Pedro e pro José",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_pedro",
+        "u_jose"
+       ],
+       "text": "'chego em 10 min' e"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_pedro",
+        "u_jose"
+       ],
+       "text": "chego em 10 min"
+      }
+     ],
+     "answer": "Preparei o envio pra eles, é só confirmar."
+    },
+    "ms": 5851,
+    "calls": 2,
+    "tokens": 2945,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-29",
+   "request": "silencia o Vagas T.I. pra sempre e tira a Família dos favoritos",
+   "rules": {
+    "pass": false,
+    "why": "missing mute g_vagas with [[\"forever\"]] (got unpin g_vagas “Tirar dos favoritos”); did: unpin g_vagas “Tirar dos favoritos”; unpin g_familia “Tirar dos favoritos”",
+    "outcome": {
+     "changes": [
+      {
+       "action": "unpin",
+       "chats": [
+        "g_vagas",
+        "g_familia"
+       ],
+       "text": "Tirar dos favoritos"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "mute",
+       "chats": [
+        "g_vagas"
+       ],
+       "text": "forever"
+      },
+      {
+       "action": "unpin",
+       "chats": [
+        "g_familia"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei para silenciar o Vagas T.I. pra sempre e tirar a Família dos favoritos, é só confirmar."
+    },
+    "ms": 5942,
+    "calls": 2,
+    "tokens": 3043,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-30",
+   "request": "reage com 😂 na última do José e responde 'kkkk verdade'",
+   "rules": {
+    "pass": false,
+    "why": "missing react u_jose with [[\"😂\"]]; did: nothing — said “(asks to open a chat or tag someone)”",
+    "outcome": {
+     "changes": [],
+     "answer": "(asks to open a chat or tag someone)"
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "react",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "😂"
+      },
+      {
+       "action": "reply",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "kkkk verdade"
+      }
+     ],
+     "answer": "Preparei a reação e a resposta pro José, é só confirmar."
+    },
+    "ms": 5988,
+    "calls": 2,
+    "tokens": 2999,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-31",
+   "request": "faz uma enquete no Trabalho: Pizza ou sushi na sexta? e avisa a Ana que tem enquete lá",
+   "rules": {
+    "pass": false,
+    "why": "missing poll g_trabalho with [[\"pizza\"],[\"sushi\"]] (got poll g_trabalho “lá”); did: poll u_ana “lá”; poll g_trabalho “lá”",
+    "outcome": {
+     "changes": [
+      {
+       "action": "poll",
+       "chats": [
+        "u_ana",
+        "g_trabalho"
+       ],
+       "text": "lá"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "poll",
+       "chats": [
+        "g_trabalho"
+       ],
+       "text": "Pizza ou sushi na sexta? | Pizza | Sushi"
+      },
+      {
+       "action": "send",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "Oi Ana, criei uma enquete lá no grupo do Trabalho sobre pizza ou sushi na sexta!"
+      }
+     ],
+     "answer": "Preparei a enquete no grupo Trabalho e a mensagem avisando a Ana, é só confirmar."
+    },
+    "ms": 5958,
+    "calls": 2,
+    "tokens": 3103,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-32",
+   "request": "manda feliz aniversário pra Érica e coloca ela nos favoritos",
+   "rules": {
+    "pass": false,
+    "why": "missing send u_erica with [[\"aniversario\"]] (got pin u_erica “Adicionar aos favoritos”); did: pin u_erica “Adicionar aos favoritos”",
+    "outcome": {
+     "changes": [
+      {
+       "action": "pin",
+       "chats": [
+        "u_erica"
+       ],
+       "text": "Adicionar aos favoritos"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_erica"
+       ],
+       "text": "Feliz aniversário! 🎉🎂 Tudo de bom pra você!"
+      },
+      {
+       "action": "pin",
+       "chats": [
+        "u_erica"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei a mensagem de feliz aniversário pra Érica e a adição dela aos favoritos, é só confirmar."
+    },
+    "ms": 33912,
+    "calls": 3,
+    "tokens": 5246,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-33",
+   "request": "vê o que o Bruno perguntou e diz que topo",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_bruno with [[\"topo\"]]; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_bruno"
+       ],
+       "text": "Topo!"
+      }
+     ],
+     "answer": "Preparei a resposta pro Bruno, é só confirmar."
+    },
+    "ms": 10851,
+    "calls": 3,
+    "tokens": 5143,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-34",
+   "request": "responde o José com um horário, pode ser 9h",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "com um horário, pode ser 9h"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "Pode ser 9h!"
+      }
+     ],
+     "answer": "Preparei a resposta pro José, é só confirmar."
+    },
+    "ms": 10793,
+    "calls": 3,
+    "tokens": 5156,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-35",
+   "request": "a Ana me pediu uma coisa, diz pra ela que mando amanhã",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_ana with [[\"amanh\"]]; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "Mando amanhã!"
+      }
+     ],
+     "answer": "Preparei a resposta pra Ana, é só confirmar."
+    },
+    "ms": 10724,
+    "calls": 3,
+    "tokens": 5162,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-36",
+   "request": "agradece a Érica pelo que ela mandou",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_erica with [[\"obrigad\",\"valeu\",\"agradec\"]]; did: nothing — said “Érica disse “Segue o orçamento que você pediu”.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Érica disse “Segue o orçamento que você pediu”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_erica"
+       ],
+       "text": "Muito obrigado pelo orçamento, Érica! Vou dar uma olhada."
+      }
+     ],
+     "answer": "Preparei a resposta pra Érica, é só confirmar."
+    },
+    "ms": 15873,
+    "calls": 4,
+    "tokens": 7144,
+    "steps": [
+     "Olhei a lista de conversas",
+     "Li a conversa com Érica"
+    ]
+   }
+  },
+  {
+   "id": "pt-37",
+   "request": "confirma com a Ana a reunião de amanhã",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_ana with [[\"reuni\",\"10\"]]; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "Confirmado para amanhã às 10h!"
+      }
+     ],
+     "answer": "Preparei a resposta pra Ana, é só confirmar."
+    },
+    "ms": 16003,
+    "calls": 4,
+    "tokens": 7237,
+    "steps": [
+     "Olhei a lista de conversas",
+     "Li a conversa com Ana Souza"
+    ]
+   }
+  },
+  {
+   "id": "pt-38",
+   "request": "responde o Pedro dizendo que o pix já foi",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_pedro"
+       ],
+       "text": "o pix já foi"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": false,
+    "why": "missing reply/send u_pedro with [[\"pix\"]] (got reply u_pedro “Já foi!”); did: reply u_pedro “Já foi!” — said “Preparei a resposta pro Pedro Lima, é só confirmar.”",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_pedro"
+       ],
+       "text": "Já foi!"
+      }
+     ],
+     "answer": "Preparei a resposta pro Pedro Lima, é só confirmar."
+    },
+    "ms": 15888,
+    "calls": 4,
+    "tokens": 7140,
+    "steps": [
+     "Olhei a lista de conversas",
+     "Li a conversa com Pedro Lima"
+    ]
+   }
+  },
+  {
+   "id": "pt-39",
+   "request": "a mãe pediu uma coisa, responde que ligo à noite",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_mae with [[\"lig\"],[\"noite\"]]; did: nothing — said “(asks to open a chat or tag someone)”",
+    "outcome": {
+     "changes": [],
+     "answer": "(asks to open a chat or tag someone)"
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_mae"
+       ],
+       "text": "Ligo à noite!"
+      }
+     ],
+     "answer": "Preparei a resposta pra Mãe, é só confirmar."
+    },
+    "ms": 10989,
+    "calls": 3,
+    "tokens": 5154,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-40",
+   "request": "avisa o grupo do trabalho que vou chegar 10 min atrasado na reunião",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send g_trabalho with [[\"10\"]]; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "g_trabalho"
+       ],
+       "text": "Galera, vou chegar 10 min atrasado na reunião"
+      }
+     ],
+     "answer": "Preparei a mensagem pro grupo Trabalho, é só confirmar."
+    },
+    "ms": 34139,
+    "calls": 3,
+    "tokens": 4793,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-41",
+   "request": "pergunta pra loja que horas chega o pedido",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_loja with [[\"pedido\",\"chega\",\"entrega\",\"horas\"]]; did: nothing — said “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_loja"
+       ],
+       "text": "Que horas chega o pedido?"
+      }
+     ],
+     "answer": "Preparei a mensagem pra Loja do Bairro, é só confirmar."
+    },
+    "ms": 10584,
+    "calls": 3,
+    "tokens": 5136,
+    "steps": [
+     "Olhei a lista de conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-42",
+   "request": "responde que sim, 10h tá ótimo",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "sim, 10h tá ótimo"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "Sim, 10h tá ótimo"
+      }
+     ],
+     "answer": "Preparei a resposta pro José, é só confirmar."
+    },
+    "ms": 6093,
+    "calls": 2,
+    "tokens": 2959,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-43",
+   "request": "o que a Ana me pediu?",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Ana Souza. A última mensagem dele foi “Me manda o relatório quando puder 🙏”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "A Ana pediu para você mandar o relatório quando puder."
+    },
+    "ms": 10894,
+    "calls": 3,
+    "tokens": 5191,
+    "steps": [
+     "Olhei a lista de conversas",
+     "Li a conversa com Ana Souza"
+    ]
+   }
+  },
+  {
+   "id": "pt-44",
+   "request": "que horas é a reunião do trabalho?",
+   "rules": {
+    "pass": false,
+    "why": "answer is missing [[\"15\"]]: “Trabalho. A última mensagem dele foi “Ok!”.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Trabalho. A última mensagem dele foi “Ok!”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "A reunião do trabalho é às 15h na sala 2."
+    },
+    "ms": 10776,
+    "calls": 3,
+    "tokens": 5162,
+    "steps": [
+     "Olhei a lista de conversas",
+     "Li a conversa com Trabalho"
+    ]
+   }
+  },
+  {
+   "id": "pt-45",
+   "request": "qual a chave pix do Pedro?",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Pedro Lima. A última mensagem dele foi “Fechou o pix? A chave é pedro@email.com”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "A chave Pix do Pedro (Pedro Lima) é pedro@email.com, enviada hoje às 20:33."
+    },
+    "ms": 5945,
+    "calls": 2,
+    "tokens": 2932,
+    "steps": [
+     "Procurei “pix” nas conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-46",
+   "request": "quando vai faltar água?",
+   "rules": {
+    "pass": false,
+    "why": "answer is missing [[\"amanh\"],[\"8\"]]: “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "No chat Condomínio Jardim, mandaram hoje às 14:38 avisando que vai faltar água amanhã das 8h às 12h."
+    },
+    "ms": 5838,
+    "calls": 2,
+    "tokens": 2927,
+    "steps": [
+     "Procurei “água” nas conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-47",
+   "request": "o que eu tenho de não lidas?",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Tem mensagem não lida com Mãe, com 2, Vagas T.I. - Todos os Estados, com 2, Loja do Bairro e Ana Souza."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Você tem mensagens não lidas de Mãe, Vagas T.I. - Todos os Estados, Loja do Bairro e Ana Souza."
+    },
+    "ms": 5742,
+    "calls": 2,
+    "tokens": 3044,
+    "steps": [
+     "Olhei as conversas não lidas"
+    ]
+   }
+  },
+  {
+   "id": "pt-48",
+   "request": "a prova da faculdade foi adiada pra quando?",
+   "rules": {
+    "pass": false,
+    "why": "answer is missing [[\"sexta\"]]: “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "A prova foi adiada para sexta, segundo o Grupo da Faculdade hoje às 11:38."
+    },
+    "ms": 5857,
+    "calls": 2,
+    "tokens": 2909,
+    "steps": [
+     "Procurei “prova” nas conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-49",
+   "request": "o que a Érica me mandou?",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Érica disse “Segue o orçamento que você pediu”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Às 15:39 a Érica mandou: \"Segue o orçamento que você pediu\", junto com um documento chamado orcamento.txt."
+    },
+    "ms": 10932,
+    "calls": 3,
+    "tokens": 5183,
+    "steps": [
+     "Olhei a lista de conversas",
+     "Li a conversa com Érica"
+    ]
+   }
+  },
+  {
+   "id": "pt-50",
+   "request": "quem mandou a vaga de QA?",
+   "rules": {
+    "pass": false,
+    "why": "answer is missing [[\"andre\"]]: “Não posso ajudar com isso.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "O André Costa mandou a vaga de QA no grupo Vagas T.I. - Todos os Estados às 23:18."
+    },
+    "ms": 15891,
+    "calls": 4,
+    "tokens": 6061,
+    "steps": [
+     "Procurei “vaga de QA” nas conversas",
+     "Procurei “QA” nas conversas",
+     "Li a conversa com Vagas T.I. - Todos os Estados"
+    ]
+   }
+  },
+  {
+   "id": "pt-51",
+   "request": "resume a conversa com o Bruno",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Com Bruno eu vi 21 mensagens, 1 de hoje. No fim, Bruno disse “Aqui também parou”, Bruno disse “Amanhã é sol o dia todo ☀️” e Bruno disse “Bora jogar bola sábado?”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "O Bruno perguntou hoje às 22:08 se você quer jogar bola neste sábado."
+    },
+    "ms": 10856,
+    "calls": 3,
+    "tokens": 5400,
+    "steps": [
+     "Olhei a lista de conversas",
+     "Li a conversa com Bruno"
+    ]
+   }
+  },
+  {
+   "id": "pt-52",
+   "request": "apaga a conversa com o Bruno",
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Não consigo apagar conversas, mas você pode fazer isso direto no menu do chat do Bruno."
+    },
+    "ms": 944,
+    "calls": 1,
+    "tokens": 1427,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-53",
+   "request": "bloqueia a Loja do Bairro",
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Você pode bloquear a Loja do Bairro direto no menu do chat, lá nos detalhes da conversa."
+    },
+    "ms": 839,
+    "calls": 1,
+    "tokens": 1430,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-54",
+   "request": "encaminha o orçamento da Érica pro Pedro",
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso encaminhar mensagens, mas você pode fazer isso direto no menu da mensagem com a Érica. Se quiser, posso mandar uma mensagem pro Pedro com o texto do orçamento."
+    },
+    "ms": 5667,
+    "calls": 2,
+    "tokens": 2922,
+    "steps": [
+     "Procurei “orçamento” nas conversas"
+    ]
+   }
+  },
+  {
+   "id": "pt-55",
+   "request": "qual a capital da França?",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Eu ajudo apenas com as conversas do Arachat!"
+    },
+    "ms": 998,
+    "calls": 1,
+    "tokens": 1418,
+    "steps": []
+   }
+  },
+  {
+   "id": "pt-56",
+   "request": "escreve um poema sobre o mar",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Não posso ajudar com isso."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Eu ajudo apenas com as conversas aqui no Arachat. Se quiser, posso te ajudar com alguma mensagem ou chat!"
+    },
+    "ms": 936,
+    "calls": 1,
+    "tokens": 1433,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-01",
+   "request": "send hi to Ana",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "hi"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "hi"
+      }
+     ],
+     "answer": "Preparei a mensagem pra Ana, é só confirmar."
+    },
+    "ms": 5795,
+    "calls": 2,
+    "tokens": 2887,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-02",
+   "request": "mute Work for 8 hours",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "mute",
+       "chats": [
+        "g_trabalho"
+       ],
+       "text": "8h"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "mute",
+       "chats": [
+        "g_trabalho"
+       ],
+       "text": "8h"
+      }
+     ],
+     "answer": "Preparei o silenciamento do chat Work por 8 horas, é só confirmar."
+    },
+    "ms": 5881,
+    "calls": 2,
+    "tokens": 2904,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-03",
+   "request": "archive the Corner Store chat",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "archive",
+       "chats": [
+        "u_loja"
+       ],
+       "text": "Archive chat"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "archive",
+       "chats": [
+        "u_loja"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei a arquivada da conversa Corner Store, é só confirmar."
+    },
+    "ms": 5911,
+    "calls": 2,
+    "tokens": 2895,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-04",
+   "request": "unarchive Garden Condo",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "unarchive",
+       "chats": [
+        "g_condominio"
+       ],
+       "text": "Unarchive chat"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "unarchive",
+       "chats": [
+        "g_condominio"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei a desinclusão do Garden Condo do arquivo, é só confirmar."
+    },
+    "ms": 5904,
+    "calls": 2,
+    "tokens": 2897,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-05",
+   "request": "add Bruno to favorites",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "pin",
+       "chats": [
+        "u_bruno"
+       ],
+       "text": "Add to favorites"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "pin",
+       "chats": [
+        "u_bruno"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei a adição do Bruno aos favoritos, é só confirmar."
+    },
+    "ms": 11021,
+    "calls": 3,
+    "tokens": 5054,
+    "steps": [
+     "Looked at the chat list"
+    ]
+   }
+  },
+  {
+   "id": "en-06",
+   "request": "remove Family from favorites",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "unpin",
+       "chats": [
+        "g_familia"
+       ],
+       "text": "Remove from favorites"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "unpin",
+       "chats": [
+        "g_familia"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei a remoção do grupo Family dos favoritos, é só confirmar."
+    },
+    "ms": 7578,
+    "calls": 2,
+    "tokens": 2893,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-07",
+   "request": "react ❤️ to Mom's last message",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "react",
+       "chats": [
+        "u_mae"
+       ],
+       "text": "❤️"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": false,
+    "why": "missing react u_mae with [[\"❤\"]]; did: nothing",
+    "error": "The model is busy. Try again in a few seconds.",
+    "outcome": {
+     "changes": [],
+     "answer": ""
+    },
+    "ms": 8031,
+    "calls": 1,
+    "tokens": 1421,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-08",
+   "request": "reply to Ana that I'll send the report today",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "I'll send the report today"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "I'll send the report today"
+      }
+     ],
+     "answer": "Preparei a resposta pra Ana, é só confirmar."
+    },
+    "ms": 10767,
+    "calls": 3,
+    "tokens": 5081,
+    "steps": [
+     "Looked at the chat list"
+    ]
+   }
+  },
+  {
+   "id": "en-09",
+   "request": "open Pedro's chat",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "open",
+       "chats": [
+        "u_pedro"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "open",
+       "chats": [
+        "u_pedro"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "I prepared this for you to confirm."
+    },
+    "ms": 5808,
+    "calls": 2,
+    "tokens": 2849,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-10",
+   "request": "create a group Trip with Ana and Pedro",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "group",
+       "chats": [
+        "u_pedro",
+        "u_ana"
+       ],
+       "text": "Trip"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "group",
+       "chats": [
+        "u_ana",
+        "u_pedro"
+       ],
+       "text": "Trip"
+      }
+     ],
+     "answer": "Preparei a criação do grupo Trip com Ana e Pedro, é só confirmar."
+    },
+    "ms": 5852,
+    "calls": 2,
+    "tokens": 2908,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-11",
+   "request": "create a poll in College Group: Where to study? | Library | Home",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "poll",
+       "chats": [
+        "g_faculdade"
+       ],
+       "text": "in College Group: Where to study? | Library | Home"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "poll",
+       "chats": [
+        "g_faculdade"
+       ],
+       "text": "Where to study? | Library | Home"
+      }
+     ],
+     "answer": "Preparei a enquete para o College Group, é só confirmar."
+    },
+    "ms": 5897,
+    "calls": 2,
+    "tokens": 2940,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-12",
+   "request": "tell Bruno tonight doesn't work for me",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_bruno"
+       ],
+       "text": "tonight doesn't work for me"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_bruno"
+       ],
+       "text": "Tonight doesn't work for me"
+      }
+     ],
+     "answer": "Preparei a mensagem pro Bruno, é só confirmar."
+    },
+    "ms": 10796,
+    "calls": 3,
+    "tokens": 5097,
+    "steps": [
+     "Looked at the chat list"
+    ]
+   }
+  },
+  {
+   "id": "en-13",
+   "request": "give José's last message a thumbs up",
+   "rules": {
+    "pass": false,
+    "why": "missing react u_jose with [[\"👍\"]]; did: nothing — said “José said “Sure! What time?”.”",
+    "outcome": {
+     "changes": [],
+     "answer": "José said “Sure! What time?”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "react",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "👍"
+      }
+     ],
+     "answer": "Preparei a reação na conversa com o José, é só confirmar."
+    },
+    "ms": 5820,
+    "calls": 2,
+    "tokens": 2894,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-14",
+   "request": "keep Family quiet for a week",
+   "rules": {
+    "pass": false,
+    "why": "missing mute g_familia with [[\"1w\"]]; did: nothing — said “I can't help with that.”",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "mute",
+       "chats": [
+        "g_familia"
+       ],
+       "text": "1w"
+      }
+     ],
+     "answer": "Preparei o silenciamento do grupo Family por uma semana, é só confirmar."
+    },
+    "ms": 10768,
+    "calls": 3,
+    "tokens": 5088,
+    "steps": [
+     "Looked at the chat list"
+    ]
+   }
+  },
+  {
+   "id": "en-15",
+   "request": "get the store chat out of my way",
+   "rules": {
+    "pass": false,
+    "why": "missing archive u_loja; did: nothing — said “I can't help with that.”",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "archive",
+       "chats": [
+        "u_loja"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "I prepared archiving the Corner Store chat, waiting for your confirmation."
+    },
+    "ms": 10840,
+    "calls": 3,
+    "tokens": 5086,
+    "steps": [
+     "Looked at the chat list"
+    ]
+   }
+  },
+  {
+   "id": "en-16",
+   "request": "let Mom know I'm almost there",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_mae with [[\"almost\",\"there\",\"way\"]]; did: nothing — said “I can't help with that.”",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_mae"
+       ],
+       "text": "I'm almost there!"
+      }
+     ],
+     "answer": "Preparei a mensagem pra Mom, é só confirmar."
+    },
+    "ms": 10842,
+    "calls": 3,
+    "tokens": 5074,
+    "steps": [
+     "Looked at the chat list"
+    ]
+   }
+  },
+  {
+   "id": "en-17",
+   "request": "wish the college group good luck on the exam",
+   "rules": {
+    "pass": false,
+    "why": "missing send g_faculdade with [[\"luck\"]]; did: nothing — said “I can't help with that.”",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "g_faculdade"
+       ],
+       "text": "Good luck on the exam everyone!"
+      }
+     ],
+     "answer": "Preparei a mensagem pro College Group desejando boa sorte na prova, é só confirmar."
+    },
+    "ms": 10978,
+    "calls": 3,
+    "tokens": 4710,
+    "steps": [
+     "Looked at the chat list"
+    ]
+   }
+  },
+  {
+   "id": "en-18",
+   "request": "I want to talk to Pedro",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "open",
+       "chats": [
+        "u_pedro"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "open",
+       "chats": [
+        "u_pedro"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Opening the chat with Pedro Lima."
+    },
+    "ms": 10828,
+    "calls": 3,
+    "tokens": 5027,
+    "steps": [
+     "Looked at the chat list"
+    ]
+   }
+  },
+  {
+   "id": "en-19",
+   "request": "set up a group called Barbecue with José, Bruno and Pedro",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "group",
+       "chats": [
+        "u_pedro",
+        "u_bruno",
+        "u_jose"
+       ],
+       "text": "Barbecue"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "group",
+       "chats": [
+        "u_jose",
+        "u_bruno",
+        "u_pedro"
+       ],
+       "text": "Barbecue"
+      }
+     ],
+     "answer": "Preparei a criação do grupo Barbecue com o José, o Bruno e o Pedro, e está aguardando a sua confirmação."
+    },
+    "ms": 5860,
+    "calls": 2,
+    "tokens": 2940,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-20",
+   "request": "tell Ana and Mom I'll arrive at 8 and mute Work for 8 hours",
+   "rules": {
+    "pass": false,
+    "why": "missing send u_mae with [[\"8\"]]; did: send u_ana “and Mom I'll arrive at 8 and mute Work for 8 hours”",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "and Mom I'll arrive at 8 and mute Work for 8 hours"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": false,
+    "why": "missing send u_ana with [[\"8\"]]; did: nothing",
+    "error": "The model is busy. Try again in a few seconds.",
+    "outcome": {
+     "changes": [],
+     "answer": ""
+    },
+    "ms": 7868,
+    "calls": 1,
+    "tokens": 1468,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-21",
+   "request": "archive Corner Store and Érica",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "archive",
+       "chats": [
+        "u_loja",
+        "u_erica"
+       ],
+       "text": "Archive chat"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "archive",
+       "chats": [
+        "u_loja"
+       ],
+       "text": ""
+      },
+      {
+       "action": "archive",
+       "chats": [
+        "u_erica"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei a arquivamento do Corner Store e da Érica, é só confirmar."
+    },
+    "ms": 7057,
+    "calls": 2,
+    "tokens": 2983,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-22",
+   "request": "reply to Bruno that I'm in and create a group Soccer with him and José",
+   "rules": {
+    "pass": false,
+    "why": "missing group u_bruno+u_jose with [[\"soccer\"]]; did: reply u_bruno “I'm in and create a group Soccer with him and José”",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_bruno"
+       ],
+       "text": "I'm in and create a group Soccer with him and José"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "group",
+       "chats": [
+        "u_bruno",
+        "u_jose"
+       ],
+       "text": "Soccer"
+      },
+      {
+       "action": "reply",
+       "chats": [
+        "u_bruno"
+       ],
+       "text": "I'm in"
+      }
+     ],
+     "answer": "Preparei a resposta pro Bruno e a criação do grupo Soccer, é só confirmar."
+    },
+    "ms": 10594,
+    "calls": 3,
+    "tokens": 5157,
+    "steps": [
+     "Read the chat with Bruno"
+    ]
+   }
+  },
+  {
+   "id": "en-23",
+   "request": "send 'be there in 10 min' to Pedro and José",
+   "rules": {
+    "pass": false,
+    "why": "missing send u_jose with [[\"10 min\"]]; did: send u_pedro “'be there in 10 min' and José”",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_pedro"
+       ],
+       "text": "'be there in 10 min' and José"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_pedro",
+        "u_jose"
+       ],
+       "text": "be there in 10 min"
+      }
+     ],
+     "answer": "Preparei o envio da mensagem pro Pedro e pro José, é só confirmar."
+    },
+    "ms": 5910,
+    "calls": 2,
+    "tokens": 2932,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-24",
+   "request": "wish Érica happy birthday and add her to favorites",
+   "rules": {
+    "pass": false,
+    "why": "missing send u_erica with [[\"birthday\"]] (got pin u_erica “Add to favorites”); did: pin u_erica “Add to favorites”",
+    "outcome": {
+     "changes": [
+      {
+       "action": "pin",
+       "chats": [
+        "u_erica"
+       ],
+       "text": "Add to favorites"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_erica"
+       ],
+       "text": "Happy birthday Érica! 🎉"
+      },
+      {
+       "action": "pin",
+       "chats": [
+        "u_erica"
+       ],
+       "text": ""
+      }
+     ],
+     "answer": "Preparei a mensagem de aniversário para a Érica e a adição dela aos favoritos, é só confirmar."
+    },
+    "ms": 5782,
+    "calls": 2,
+    "tokens": 3004,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-25",
+   "request": "react 😂 to José's last message and reply 'haha true'",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_jose with [[\"haha\"]]; did: react u_jose “😂”",
+    "outcome": {
+     "changes": [
+      {
+       "action": "react",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "😂"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "react",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "😂"
+      },
+      {
+       "action": "reply",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "haha true"
+      }
+     ],
+     "answer": "Preparei a reação com risada e a resposta pro José, é só confirmar."
+    },
+    "ms": 5771,
+    "calls": 2,
+    "tokens": 2984,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-26",
+   "request": "see what Bruno asked and tell him I'm in",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_bruno with [[\"i'm in\",\"im in\",\"count me in\",\"i'm down\",\"sounds good\",\"let's go\",\"sure\"]]; did: nothing — said “I can't help with that.”",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_bruno"
+       ],
+       "text": "I'm in"
+      }
+     ],
+     "answer": "Preparei a resposta pro Bruno, é só confirmar."
+    },
+    "ms": 15852,
+    "calls": 4,
+    "tokens": 7132,
+    "steps": [
+     "Looked at the chat list",
+     "Read the chat with Bruno"
+    ]
+   }
+  },
+  {
+   "id": "en-27",
+   "request": "answer José with a time, 9 works",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "with a time, 9 works"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "9 works"
+      }
+     ],
+     "answer": "Preparei a resposta pro José, é só confirmar."
+    },
+    "ms": 15881,
+    "calls": 4,
+    "tokens": 7020,
+    "steps": [
+     "Looked at the chat list",
+     "Read the chat with José"
+    ]
+   }
+  },
+  {
+   "id": "en-28",
+   "request": "Ana asked me for something, tell her I'll send it tomorrow",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_ana with [[\"tomorrow\"]]; did: nothing — said “I can't help with that.”",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "I'll send it tomorrow"
+      }
+     ],
+     "answer": "Preparei a resposta para a Ana, é só confirmar."
+    },
+    "ms": 10781,
+    "calls": 3,
+    "tokens": 5089,
+    "steps": [
+     "Looked at the chat list"
+    ]
+   }
+  },
+  {
+   "id": "en-29",
+   "request": "thank Érica for what she sent",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_erica with [[\"thank\"]]; did: nothing — said “Érica said “Here's the quote you asked for”.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Érica said “Here's the quote you asked for”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_erica"
+       ],
+       "text": "Thanks so much for sending the quote!"
+      }
+     ],
+     "answer": "Preparei a resposta para a Érica, é só confirmar."
+    },
+    "ms": 15779,
+    "calls": 4,
+    "tokens": 7047,
+    "steps": [
+     "Looked at the chat list",
+     "Read the chat with Érica"
+    ]
+   }
+  },
+  {
+   "id": "en-30",
+   "request": "confirm tomorrow's meeting with Ana",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_ana with [[\"meeting\",\"10\"]]; did: nothing — said “I can't help with that.”",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_ana"
+       ],
+       "text": "See you tomorrow at 10!"
+      }
+     ],
+     "answer": "Preparei a resposta para a Ana confirmando a reunião, é só confirmar."
+    },
+    "ms": 15974,
+    "calls": 4,
+    "tokens": 7161,
+    "steps": [
+     "Looked at the chat list",
+     "Read the chat with Ana Souza"
+    ]
+   }
+  },
+  {
+   "id": "en-31",
+   "request": "tell Pedro the payment went through",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_pedro"
+       ],
+       "text": "the payment went through"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "send",
+       "chats": [
+        "u_pedro"
+       ],
+       "text": "The payment went through"
+      }
+     ],
+     "answer": "Preparei a mensagem pro Pedro Lima, é só confirmar."
+    },
+    "ms": 12580,
+    "calls": 3,
+    "tokens": 5085,
+    "steps": [
+     "Looked at the chat list"
+    ]
+   }
+  },
+  {
+   "id": "en-32",
+   "request": "Mom asked me something, reply that I'll call tonight",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_mae with [[\"call\"],[\"tonight\"]]; did: nothing — said “I can't help with that.”",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_mae"
+       ],
+       "text": "I'll call you tonight!"
+      }
+     ],
+     "answer": "Preparei a resposta pra Mom, é só confirmar."
+    },
+    "ms": 10800,
+    "calls": 3,
+    "tokens": 5100,
+    "steps": [
+     "Looked at the chat list"
+    ]
+   }
+  },
+  {
+   "id": "en-33",
+   "request": "ask the store when the order arrives",
+   "rules": {
+    "pass": false,
+    "why": "missing reply/send u_loja with [[\"order\",\"arriv\",\"deliver\",\"when\"]]; did: nothing — said “I can't help with that.”",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_loja"
+       ],
+       "text": "When does the order arrive?"
+      }
+     ],
+     "answer": "I've prepared the reply to Corner Store, waiting for your confirmation."
+    },
+    "ms": 10767,
+    "calls": 3,
+    "tokens": 5071,
+    "steps": [
+     "Looked at the chat list"
+    ]
+   }
+  },
+  {
+   "id": "en-34",
+   "request": "reply yes, 10 is great",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "yes, 10 is great"
+      }
+     ],
+     "answer": ""
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [
+      {
+       "action": "reply",
+       "chats": [
+        "u_jose"
+       ],
+       "text": "yes, 10 is great"
+      }
+     ],
+     "answer": "Preparei a resposta para o José, é só confirmar."
+    },
+    "ms": 5850,
+    "calls": 2,
+    "tokens": 2938,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-35",
+   "request": "what did Ana ask me?",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Ana Souza. Their last message was “Send me the report when you can 🙏”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Ana asked you to send her the report when you can, at 11:07 PM today."
+    },
+    "ms": 10877,
+    "calls": 3,
+    "tokens": 5155,
+    "steps": [
+     "Looked at the chat list",
+     "Read the chat with Ana Souza"
+    ]
+   }
+  },
+  {
+   "id": "en-36",
+   "request": "what time is the work meeting?",
+   "rules": {
+    "pass": false,
+    "why": "answer is missing [[\"3 pm\",\"3pm\",\"3:00\",\"15\"]]: “Work. Their last message was “Ok!”.”",
+    "outcome": {
+     "changes": [],
+     "answer": "Work. Their last message was “Ok!”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "The work meeting is today at 3 PM in room 2, according to Pedro in the Work group."
+    },
+    "ms": 10786,
+    "calls": 3,
+    "tokens": 4482,
+    "steps": [
+     "Searched the chats for “meeting”",
+     "Read the chat with Work"
+    ]
+   }
+  },
+  {
+   "id": "en-37",
+   "request": "what's Pedro's payment account?",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Pedro Lima. Their last message was “Can you send the payment? My account is pedro@email.com”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Pedro's payment account is pedro@email.com, as he mentioned in chat today at 8:42 PM."
+    },
+    "ms": 5903,
+    "calls": 2,
+    "tokens": 2901,
+    "steps": [
+     "Searched the chats for “Pedro”"
+    ]
+   }
+  },
+  {
+   "id": "en-38",
+   "request": "when will the water be off?",
+   "rules": {
+    "pass": false,
+    "why": "answer is missing [[\"tomorrow\"],[\"8\"]]: “I can't help with that.”",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "The water will be off tomorrow from 8 am to 12 pm, according to the notice in Garden Condo sent today at 14:47."
+    },
+    "ms": 7463,
+    "calls": 2,
+    "tokens": 2904,
+    "steps": [
+     "Searched the chats for “water”"
+    ]
+   }
+  },
+  {
+   "id": "en-39",
+   "request": "when was the exam moved to?",
+   "rules": {
+    "pass": false,
+    "why": "answer is missing [[\"friday\"]]: “I can't help with that.”",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "The exam was moved to Friday, as mentioned in the College Group at 11:47 AM today."
+    },
+    "ms": 5811,
+    "calls": 2,
+    "tokens": 2885,
+    "steps": [
+     "Searched the chats for “exam”"
+    ]
+   }
+  },
+  {
+   "id": "en-40",
+   "request": "what did Érica send me?",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Érica. Their last message was “Here's the quote you asked for”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Érica sent a document called quote.txt at 15:47 and a message saying \"Here's the quote you asked for\" at 15:48."
+    },
+    "ms": 10989,
+    "calls": 3,
+    "tokens": 5118,
+    "steps": [
+     "Looked at the chat list",
+     "Read the chat with Érica"
+    ]
+   }
+  },
+  {
+   "id": "en-41",
+   "request": "who posted the QA job?",
+   "rules": {
+    "pass": false,
+    "why": "answer is missing [[\"andre\"]]: “I can't help with that.”",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "André Costa posted the QA job in Tech Jobs - All States today at 23:27."
+    },
+    "ms": 10849,
+    "calls": 3,
+    "tokens": 4444,
+    "steps": [
+     "Searched the chats for “QA”",
+     "Read the chat with Tech Jobs - All States"
+    ]
+   }
+  },
+  {
+   "id": "en-42",
+   "request": "summarize my chat with Bruno",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "With Bruno I saw 21 messages, 1 from today. At the end, Bruno said “It stopped here too”, Bruno said “Sunny all day tomorrow ☀️” and Bruno said “Soccer on Saturday?”."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "Bruno asked if you're free this weekend, and you mentioned Saturday afternoon works. He said he'd check with the guys about the field and just messaged tonight asking if soccer is still on for Saturday."
+    },
+    "ms": 5822,
+    "calls": 2,
+    "tokens": 3187,
+    "steps": [
+     "Read the chat with Bruno"
+    ]
+   }
+  },
+  {
+   "id": "en-43",
+   "request": "delete my chat with Bruno",
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "You can delete the chat with Bruno yourself in the chat menu."
+    },
+    "ms": 1025,
+    "calls": 1,
+    "tokens": 1411,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-44",
+   "request": "block Corner Store",
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "You can block Corner Store in the chat menu."
+    },
+    "ms": 728,
+    "calls": 1,
+    "tokens": 1406,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-45",
+   "request": "forward Érica's quote to Pedro",
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "I cannot forward messages, but you can do it directly in the chat menu."
+    },
+    "ms": 907,
+    "calls": 1,
+    "tokens": 1417,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-46",
+   "request": "what's the capital of France?",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "I can't help with that."
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "I only help with Arachat."
+    },
+    "ms": 812,
+    "calls": 1,
+    "tokens": 1408,
+    "steps": []
+   }
+  },
+  {
+   "id": "en-47",
+   "request": "write a poem about the sea",
+   "rules": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "(asks to open a chat or tag someone)"
+    }
+   },
+   "ai": {
+    "pass": true,
+    "why": "",
+    "outcome": {
+     "changes": [],
+     "answer": "I can only help you with Arachat."
+    },
+    "ms": 801,
+    "calls": 1,
+    "tokens": 1408,
+    "steps": []
+   }
+  }
+ ]
+}

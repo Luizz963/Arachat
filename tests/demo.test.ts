@@ -61,11 +61,25 @@ test('what the app gets is a copy: changing it does not change the "server"', as
   assert.notEqual(again.messages[0]!.text, 'mudado no navegador')
 })
 
+test('a message in the chat open on screen does not stay unread', async () => {
+  await ask('command', { type: 'unread', contactIds: [ana] })
+  const read = new Promise<{ id: string; unread?: number }[]>((resolve) => {
+    const listener = (chats: { id: string; unread?: number }[]) => {
+      if (chats.find((chat) => chat.id === ana)?.unread) return
+      socket.off('chats', listener)
+      resolve(chats)
+    }
+    socket.on('chats', listener)
+  })
+  socket.emit('read-chat', { contactId: ana })
+  assert.equal((await read).find((chat) => chat.id === ana)?.unread, 0)
+})
+
 test('the AI is off, and the app falls back to its own rules', async () => {
   const settings = await ask<{ settings: { provider: string; ready: boolean } }>('ai-settings:get')
   assert.equal(settings.settings.provider, 'off')
   assert.equal(settings.settings.ready, false)
-  const decision = await ask<{ ok: boolean; missing?: boolean }>('decide', { text: 'resume a conversa' })
+  const decision = await ask<{ ok: boolean; missing?: boolean }>('agent', { text: 'resume a conversa' })
   assert.equal(decision.missing, true)
   const save = await ask<{ ok: boolean; error: string }>('ai-settings:save', { provider: 'gemini' })
   assert.equal(save.ok, false)

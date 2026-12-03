@@ -20,7 +20,6 @@ import {
   tidy,
   words,
   type AssistantGuide,
-  ASSISTANT_GUIDE,
   type ParsedCommand,
 } from './commands'
 import { language } from './i18n'
@@ -49,11 +48,6 @@ export const ASSISTANT_GUIDE_EN: AssistantGuide = [
     examples: ['post a status: good morning', 'lock the app 1234', 'sign out'],
   },
 ]
-
-/** The guide for the app's language. */
-export function assistantGuide() {
-  return language() === 'en' ? ASSISTANT_GUIDE_EN : ASSISTANT_GUIDE
-}
 
 /**
  * Reads a request in the app's language. In English, a Portuguese command still works
@@ -374,7 +368,8 @@ export function parseEnglish(input: string, contacts: Contact[] = []): ParsedCom
     const { person, contactIds } = memberCommand(original, contacts, loose)
     return { type: 'text', assist: 'group-add', contactIds, detail: person?.id || '', label: person ? `Add ${person.name}` : 'Add to the group' }
   }
-  if (/\b(?:remove from (?:the |my )?favou?rites|unfavou?rite)\b/.test(text)) return { ...base, type: 'unpin', label: 'Remove from favorites' }
+  // "remove Family from favorites": the chat's name can come between the words.
+  if (/\b(?:remove\b.*\bfrom (?:the |my )?favou?rites|unfavou?rite)\b/.test(text)) return { ...base, type: 'unpin', label: 'Remove from favorites' }
   if (/\bpin (?:the )?(?:last |latest )?message\b/.test(text)) return { ...base, type: 'pinmsg', label: 'Pin the last message' }
 
   if (!/\b(?:unmute|mute|silence|notifications?|disappearing|temporary|vanishing|unblock|block|unarchive|archive|unpin|pin|favou?rites?|unstar|star|highlight|list|unread|clear|poll|call|info|details|search|select|export|close|theme|lock|report)\b/.test(text)) {

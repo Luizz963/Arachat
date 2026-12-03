@@ -116,7 +116,7 @@ export function createDemoSocket(lang: Lang) {
   forwardChatEvents((event, data) => socket.deliver(event, data))
 
   // The AI needs a key and a server, so the demo answers as "Sem IA".
-  socket.server.on('decide', (_context: unknown, ack?: Ack) => ack?.({ ok: false, missing: true, error: t('Sem modelo configurado') }))
+  socket.server.on('agent', (_context: unknown, ack?: Ack) => ack?.({ ok: false, missing: true, error: t('Sem modelo configurado') }))
   socket.server.on('ai-settings:get', (ack?: Ack) => ack?.({ ok: true, settings: AI_OFF }))
   socket.server.on('ai-settings:save', (_input: unknown, ack?: Ack) => ack?.({ ok: false, error: aiOffNote }))
   socket.server.on('ai-settings:test', (_input: unknown, ack?: Ack) => ack?.({ ok: false, error: aiOffNote }))

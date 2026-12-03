@@ -160,7 +160,6 @@ export const EN: Record<string, string> = {
   'Não deu para salvar o arquivo .env': "Couldn't save the .env file",
 
   // ---- AI (agent.ts, ai-settings.ts) ----
-  'Não posso ajudar com isso.': "I can't help with that.",
   'Configuração inválida': 'Invalid settings',
   'A IA está desligada. Os comandos continuam funcionando sem ela.': 'The AI is off. Commands still work without it.',
   'O Ollama não respondeu neste computador. Abra o Ollama e baixe um modelo (ex.: ollama pull llama3.2).':
@@ -168,7 +167,6 @@ export const EN: Record<string, string> = {
   'Falta a chave ou o endereço do serviço.': "The service's key or address is missing.",
   'O modelo não respondeu': "The model didn't answer",
   'Sem modelo configurado': 'No model set up',
-  'O modelo não devolveu uma decisão válida': "The model didn't return a valid decision",
   'O modelo demorou demais': 'The model took too long',
   'O modelo está cheio. Tente de novo em alguns segundos.': 'The model is busy. Try again in a few seconds.',
   'O modelo recusou: {detail}': 'The model refused: {detail}',
@@ -177,4 +175,26 @@ export const EN: Record<string, string> = {
   'Cole a sua chave do Gemini.': 'Paste your Gemini key.',
   'Digite o nome do modelo.': "Type the model's name.",
   'Escolha uma opção de IA.': 'Pick an AI option.',
+
+  // ---- the AI agent (agent-loop.ts) ----
+  'Olhei as conversas não lidas': 'Looked at the unread chats',
+  'Olhei a lista de conversas': 'Looked at the chat list',
+  'Li a conversa com {name}': 'Read the chat with {name}',
+  'Procurei “{query}” nas conversas': 'Searched the chats for “{query}”',
+  'Enviar para {who}: “{text}”': 'Send to {who}: “{text}”',
+  'Responder {who}: “{text}”': 'Reply to {who}: “{text}”',
+  'Reagir com {emoji} à última mensagem de {who}': "React {emoji} to {who}'s last message",
+  'Enquete em {who}: “{question}” ({options})': 'Poll in {who}: “{question}” ({options})',
+  'Criar o grupo “{name}” com {people}': 'Create the group “{name}” with {people}',
+  'Silenciar {who} por 8 horas': 'Mute {who} for 8 hours',
+  'Silenciar {who} por 1 semana': 'Mute {who} for 1 week',
+  'Silenciar {who} para sempre': 'Mute {who} forever',
+  'Ativar as notificações de {who}': 'Unmute {who}',
+  'Arquivar {who}': 'Archive {who}',
+  'Desarquivar {who}': 'Unarchive {who}',
+  'Adicionar {who} aos favoritos': 'Add {who} to favorites',
+  'Tirar {who} dos favoritos': 'Remove {who} from favorites',
+  'Abrir {who}': 'Open {who}',
+  'Preparei isso para você confirmar.': 'I prepared this for you to confirm.',
+  'Não consegui uma resposta. Tente de novo com outras palavras.': "I couldn't get an answer. Try again with other words.",
 }
