@@ -25,8 +25,10 @@ import type {
   MeUser,
   Participant,
   Poll,
+  ScheduledMessage,
 } from './types.ts'
 import { colorFor, initials, renderTemplate, sleep, toBase64 } from './util.ts'
+import { MAX_AHEAD } from './when.ts'
 
 export const chatEvents = new Emitter()
 
@@ -509,6 +511,7 @@ export async function stopChats() {
   for (const timer of timers) clearTimeout(timer)
   timers.clear()
   clearInterval(ticker)
+  clearScheduled()
 }
 
 /**
@@ -522,6 +525,8 @@ export function setChatLanguage(lang: Lang) {
   if (state.status !== 'ready' || seededIn === lang) return
   for (const timer of timers) clearTimeout(timer)
   timers.clear()
+  // The chats are made again, so messages scheduled for the old ones go too.
+  clearScheduled()
   seed()
   setState({ me: { ...ME } })
   chatEvents.emit('messages-sync')
@@ -867,6 +872,75 @@ export async function runCommand(input: {
     return sendMediaBlast(input.contactIds, input.file, input.text || '', kind)
   }
   return sendBlast(input.contactIds, input.text || '')
+}
+
+// ---------- scheduled messages ----------
+
+const scheduled = new Map<string, ScheduledMessage>()
+const scheduleTimers = new Map<string, ReturnType<typeof setTimeout>>()
+/** setTimeout can't wait longer than ~24.8 days, so longer waits are done in steps. */
+const LONGEST_WAIT = 2 ** 31 - 1
+
+export function listScheduled() {
+  return [...scheduled.values()].sort((a, b) => a.at - b.at)
+}
+
+function emitScheduled() {
+  chatEvents.emit('scheduled', listScheduled())
+}
+
+function clearScheduled() {
+  for (const timer of scheduleTimers.values()) clearTimeout(timer)
+  scheduleTimers.clear()
+  const had = scheduled.size > 0
+  scheduled.clear()
+  if (had) emitScheduled()
+}
+
+function armScheduled(item: ScheduledMessage) {
+  const wait = item.at - Date.now()
+  const timer = setTimeout(
+    () => {
+      if (wait > LONGEST_WAIT) return armScheduled(item)
+      scheduleTimers.delete(item.id)
+      if (!scheduled.delete(item.id)) return
+      sendText(item.contactId, item.text).catch((error: unknown) => {
+        // The chat may be blocked or left since then: the message is dropped, not retried.
+        console.warn('[arachat] mensagem agendada não saiu', error instanceof Error ? error.message : error)
+      })
+      emitScheduled()
+    },
+    Math.max(0, Math.min(wait, LONGEST_WAIT)),
+  )
+  scheduleTimers.set(item.id, timer)
+}
+
+/** Schedules the same text to each chat, to go out at `at` (ms, up to 30 days ahead). */
+export async function scheduleMessage(contactIds: string[], body: string, at: number) {
+  requireReady()
+  const text = body.trim()
+  if (!text) throw new Error(t('Mensagem vazia: nada foi agendado'))
+  if (!contactIds.length) throw new Error(t('Diga para quem'))
+  if (!Number.isFinite(at) || at <= Date.now()) throw new Error(t('Escolha um horário no futuro'))
+  if (at - Date.now() > MAX_AHEAD) throw new Error(t('Dá para agendar até 30 dias para frente'))
+  for (const id of contactIds) canSend(id)
+  const items = [...new Set(contactIds)].map((contactId) => ({ id: newId(), contactId, text, at }))
+  for (const item of items) {
+    scheduled.set(item.id, item)
+    armScheduled(item)
+  }
+  emitScheduled()
+  return items
+}
+
+export async function cancelScheduled(id: string) {
+  const item = scheduled.get(id)
+  if (!item) throw new Error(t('Essa mensagem agendada não existe mais'))
+  clearTimeout(scheduleTimers.get(id))
+  scheduleTimers.delete(id)
+  scheduled.delete(id)
+  emitScheduled()
+  return item
 }
 
 export async function markRead(contactId: string) {

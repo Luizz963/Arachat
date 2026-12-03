@@ -538,3 +538,184 @@
   color: var(--text-muted);
   font-size: 13px;
 }
+
+/* ---- Smart replies: a row of chips above the message box ---- */
+
+.smart-replies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.smart-replies button {
+  max-width: 100%;
+  min-height: 32px;
+  padding: 6px 12px;
+  overflow: hidden;
+  border: 1px solid #2f3a4c;
+  border-radius: 16px;
+  background: rgba(23, 28, 38, 0.92);
+  color: var(--accent-soft);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  backdrop-filter: blur(6px);
+}
+
+.smart-replies button:hover {
+  border-color: var(--accent);
+  background: #1b2a40;
+}
+
+.smart-replies button.is-ai {
+  border-color: rgba(46, 139, 255, 0.55);
+}
+
+.smart-replies .smart-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+}
+
+.smart-replies .smart-ai:disabled {
+  opacity: 0.7;
+}
+
+.smart-error {
+  flex-basis: 100%;
+  color: #ff8b98;
+  font-size: 12px;
+  text-align: right;
+}
+
+/* ---- Scheduled messages for this chat ---- */
+
+.scheduled-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid #2a2f3a;
+  border-left: 4px solid var(--accent);
+  border-radius: 14px;
+  background: #1f232c;
+  list-style: none;
+  font-size: 13px;
+}
+
+.scheduled-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-muted);
+}
+
+.scheduled-when {
+  flex: none;
+  color: var(--accent-soft);
+  font-weight: 600;
+}
+
+.scheduled-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---- The clock menu: when to send ---- */
+
+.schedule-pop {
+  position: absolute;
+  right: var(--gutter, 12px);
+  bottom: calc(100% - 8px);
+  z-index: 7;
+  width: min(320px, calc(100% - 2 * var(--gutter, 12px)));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid #2a2f3a;
+  border-radius: 16px;
+  background: #1f232c;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 4px 4px;
+}
+
+.schedule-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+}
+
+.schedule-option:hover {
+  background: #2a2f3a;
+}
+
+.schedule-option svg {
+  color: var(--accent-soft);
+}
+
+.schedule-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 8px 4px 0;
+  border-top: 1px solid #2a2f3a;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.schedule-custom input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #2a2f3a;
+  border-radius: 10px;
+  background: #12141a;
+  color: var(--text);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 14px;
+}
+
+.schedule-go {
+  margin-top: 6px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.schedule-go:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.schedule-note {
+  margin: 4px 4px 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}

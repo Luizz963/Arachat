@@ -75,6 +75,25 @@ test('a message in the chat open on screen does not stay unread', async () => {
   assert.equal((await read).find((chat) => chat.id === ana)?.unread, 0)
 })
 
+test('scheduling through the socket: the app is told, and can cancel', async () => {
+  const told = new Promise<{ id: string; contactId: string; text: string }[]>((resolve) => {
+    const listener = (items: { id: string; contactId: string; text: string }[]) => {
+      if (!items.length) return
+      socket.off('scheduled', listener)
+      resolve(items)
+    }
+    socket.on('scheduled', listener)
+  })
+  const res = await ask<{ ok: boolean; scheduled: { id: string }[] }>('schedule', { contactIds: [ana], text: 'mais tarde', at: Date.now() + 3_600_000 })
+  assert.equal(res.ok, true)
+  const items = await told
+  assert.deepEqual(items.map((item) => [item.contactId, item.text]), [[ana, 'mais tarde']])
+  const past = await ask<{ ok: boolean; error: string }>('schedule', { contactIds: [ana], text: 'ontem', at: Date.now() - 1000 })
+  assert.equal(past.ok, false)
+  assert.equal((await ask<{ ok: boolean }>('schedule:cancel', { id: items[0]!.id })).ok, true)
+  assert.equal((await ask<{ ok: boolean }>('schedule:cancel', { id: items[0]!.id })).ok, false)
+})
+
 test('the AI is off, and the app falls back to its own rules', async () => {
   const settings = await ask<{ settings: { provider: string; ready: boolean } }>('ai-settings:get')
   assert.equal(settings.settings.provider, 'off')
@@ -167,6 +186,14 @@ test("with the visitor's own Gemini key, the agent runs in the page and calls Go
   assert.ok(sent.every((call) => call.url.startsWith('https://generativelanguage.googleapis.com/') && call.auth === 'Bearer visitor-key-1234'))
   assert.match(String(sent[0]!.body.messages[0]!.content), /^You are Fofa/)
   assert.match(JSON.stringify(sent[1]!.body.messages), /Bora jogar bola/)
+
+  // Smart replies from the AI go the same way: the visitor's key, straight to Google, no tools.
+  sent.length = 0
+  const suggested = await askDemo<{ ok: boolean; replies: string[] }>('suggest-replies', { contactId: ana })
+  assert.equal(suggested.ok, true)
+  assert.deepEqual(suggested.replies, ['O Bruno quer jogar bola sábado.'])
+  assert.equal(sent[0]!.auth, 'Bearer visitor-key-1234')
+  assert.equal(sent[0]!.body.tools, undefined)
 
   status = 400
   const bad = await askDemo<{ ok: boolean; error: string }>('agent', { text: 'o que o Bruno quer?' })

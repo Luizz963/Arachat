@@ -8,9 +8,10 @@
 //
 // No Node-only code here: the online demo runs this file in the browser too. Only the call to the
 // model itself (CallModel) is different on each side.
-import { listChats, listMessages, searchMessages } from './chats.ts'
+import { listChats, listMessages, listScheduled, searchMessages } from './chats.ts'
 import { serverLanguage, t } from './i18n.ts'
 import type { ChatMessage, Contact } from './types.ts'
+import { describeWhen, localStamp, MAX_AHEAD, parseStamp } from './when.ts'
 
 /** An OpenAI-style chat message. Assistant messages go back to the model exactly as they came. */
 export type ModelMessage = Record<string, unknown> & { role: 'system' | 'user' | 'assistant' | 'tool' }
@@ -38,10 +39,12 @@ export type AgentStep = { kind: 'list' | 'read' | 'search'; text: string }
  * `action` matches the app's commands; `label` is the line shown in the confirmation.
  */
 export type ProposedAction = {
-  action: 'send' | 'reply' | 'react' | 'poll' | 'group' | 'mute' | 'unmute' | 'archive' | 'unarchive' | 'pin' | 'unpin' | 'open'
+  action: 'send' | 'schedule' | 'reply' | 'react' | 'poll' | 'group' | 'mute' | 'unmute' | 'archive' | 'unarchive' | 'pin' | 'unpin' | 'open'
   contactIds: string[]
   text: string
   label: string
+  /** schedule: when it goes out (ms). */
+  at?: number
 }
 
 export type AgentInput = {
@@ -101,6 +104,22 @@ export const TOOLS: ToolSpec[] = [
         type: 'object',
         properties: { to: { type: 'array', items: chatArg }, text: { type: 'string', description: 'The message, written as the user.' } },
         required: ['to', 'text'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'schedule_message',
+      description: 'Plan a text message to be sent LATER, at a given time, to one or more chats.',
+      parameters: {
+        type: 'object',
+        properties: {
+          to: { type: 'array', items: chatArg },
+          text: { type: 'string', description: 'The message, written as the user.' },
+          at: { type: 'string', description: 'When to send it, local time "YYYY-MM-DD HH:MM". In the future, at most 30 days ahead.' },
+        },
+        required: ['to', 'text', 'at'],
       },
     },
   },
@@ -172,7 +191,7 @@ export const TOOLS: ToolSpec[] = [
 const READ_TOOLS = new Set(['list_chats', 'read_chat', 'search_messages'])
 
 function sameAction(one: ProposedAction, other: ProposedAction) {
-  return one.action === other.action && one.text === other.text && one.contactIds.join() === other.contactIds.join()
+  return one.action === other.action && one.text === other.text && one.contactIds.join() === other.contactIds.join() && one.at === other.at
 }
 
 /** Lowercase, no accents, no dots, single spaces: "Mãe " → "mae", "T.I." → "ti". */
@@ -260,8 +279,10 @@ export async function runTool(call: ToolCall): Promise<Outcome> {
     if ('error' in found) return { content: found.error }
     const count = Math.min(30, Math.max(1, Math.round(Number(args.count) || 15)))
     const messages = listMessages(found.chat.id).slice(-count)
+    const waiting = listScheduled().filter((item) => item.contactId === found.chat.id)
+    const later = waiting.length ? `\nScheduled by you, not sent yet:\n${waiting.map((item) => `[${localStamp(new Date(item.at))}] ${item.text}`).join('\n')}` : ''
     return {
-      content: `Chat: ${found.chat.name}${found.chat.isGroup ? ' (group)' : ''}\n${messages.map((message) => describe(message, found.chat)).join('\n') || 'No messages.'}`,
+      content: `Chat: ${found.chat.name}${found.chat.isGroup ? ' (group)' : ''}\n${messages.map((message) => describe(message, found.chat)).join('\n') || 'No messages.'}${later}`,
       step: { kind: 'read', text: t('Li a conversa com {name}', { name: found.chat.name }) },
     }
   }
@@ -274,9 +295,16 @@ export async function runTool(call: ToolCall): Promise<Outcome> {
       step: { kind: 'search', text: t('Procurei “{query}” nas conversas', { query }) },
     }
   }
-  if (call.name === 'send_message') {
+  if (call.name === 'send_message' || call.name === 'schedule_message') {
     const text = str(args.text)
     if (!text) return { content: 'Missing text.' }
+    let at: number | undefined
+    if (call.name === 'schedule_message') {
+      at = parseStamp(str(args.at)) ?? undefined
+      if (!at) return { content: 'Give "at" as "YYYY-MM-DD HH:MM" (local time).' }
+      if (at <= Date.now()) return { content: `That time has passed (now: ${localStamp(new Date())}). Use a future time.` }
+      if (at - Date.now() > MAX_AHEAD) return { content: 'At most 30 days ahead.' }
+    }
     const chats: Contact[] = []
     for (const name of list(args.to)) {
       const found = named(name)
@@ -284,9 +312,16 @@ export async function runTool(call: ToolCall): Promise<Outcome> {
       if (!chats.some((chat) => chat.id === found.chat.id)) chats.push(found.chat)
     }
     if (!chats.length) return { content: 'Missing "to".' }
+    const who = chats.map((chat) => chat.name).join(', ')
+    if (at) {
+      return {
+        content: PLANNED,
+        action: { action: 'schedule', contactIds: chats.map((chat) => chat.id), text, at, label: t('Agendar para {who}, {when}: “{text}”', { who, when: describeWhen(at, serverLanguage()), text }) },
+      }
+    }
     return {
       content: PLANNED,
-      action: { action: 'send', contactIds: chats.map((chat) => chat.id), text, label: t('Enviar para {who}: “{text}”', { who: chats.map((chat) => chat.name).join(', '), text }) },
+      action: { action: 'send', contactIds: chats.map((chat) => chat.id), text, label: t('Enviar para {who}: “{text}”', { who, text }) },
     }
   }
   if (call.name === 'reply' || call.name === 'react') {
@@ -367,12 +402,13 @@ function systemPrompt() {
   const now = new Intl.DateTimeFormat(english ? 'en-US' : 'pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date())
   return [
     'You are Fofa, the assistant inside Arachat, a messaging app. You help the user with their chats.',
-    `Now: ${now}.`,
+    `Now: ${now} (${localStamp(new Date())}).`,
     english ? 'Write to the user in English.' : 'Write to the user in Brazilian Portuguese, informal and friendly.',
     'Messages you write for the user to send go in the language the user wrote the request in, in their voice (first person), short and natural like a chat message.',
     'Look before you act: when the request depends on what someone said (a question, a plan, a time, a payment), read that chat first. Never invent what a chat says.',
     'To see what a person or group said, use read_chat with their name. search_messages finds words inside messages; never use it to find a person.',
     'When the user answers something a person asked or said, use reply (it quotes their message). Use send_message for new messages or several chats at once.',
+    'Use schedule_message only when the user says WHEN to send it ("amanhã às 8 manda...", "schedule ... for 6pm", "daqui a 2 horas"). A time inside the message itself ("diz pro Bruno que o jogo é sábado às 10") is a message to send now.',
     'Tools that change something only PLAN the change. The user confirms the whole plan in one dialog. Plan each change once.',
     'After planning, your answer is one short sentence saying what you prepared and that it waits for the confirmation (like "Preparei a resposta pro Bruno, é só confirmar."). Never write "pronto", "feito", "done", "criei", "enviei", "sent" or "created": nothing happened yet.',
     'A poll or message in a group you are planning to create is not possible yet: plan the group, and tell the user to ask for the poll after confirming.',

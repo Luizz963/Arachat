@@ -1,11 +1,12 @@
 import { createServer } from 'node:http'
 import { Server } from 'socket.io'
-import { askAgent, testAiSettings, withStatus } from './agent.ts'
+import { askAgent, connectModel, testAiSettings, withStatus } from './agent.ts'
 import type { AgentInput } from './agent-loop.ts'
 import { readAiSettings, saveAiSettings, type AiSettingsInput } from './ai-settings.ts'
 import { APP_ORIGINS, isAllowedOrigin } from './origin.ts'
 import { getState, setChatLanguage, startChats, stopChats } from './chats.ts'
 import { errorText, forwardChatEvents, registerChatHandlers } from './handlers.ts'
+import { aiReplies } from './replies.ts'
 import { isLang, t } from './i18n.ts'
 
 const PORT = Number(process.env.PORT || 3001)
@@ -41,6 +42,17 @@ io.on('connection', (socket) => {
       (step) => socket.emit('agent:step', step),
     )
     ack?.(result)
+  })
+
+  // Smart replies written by the AI (the ✨ button above the message box).
+  socket.on('suggest-replies', async ({ contactId }: { contactId?: string }, ack) => {
+    const model = await connectModel()
+    if (!model) return ack?.({ ok: false, missing: true, error: t('Sem modelo configurado') })
+    try {
+      ack?.({ ok: true, replies: await aiReplies(String(contactId || ''), model.call) })
+    } catch (error) {
+      ack?.({ ok: false, error: errorText(error, t('O modelo não respondeu')) })
+    }
   })
 
   // Settings screen for the AI. The key is saved in .env and never sent back, only its last 4 characters.

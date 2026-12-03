@@ -4,6 +4,7 @@ import { requestCode, verifyCode } from './auth.ts'
 import { t } from './i18n.ts'
 import type { CommandAction, CommandFile } from './types.ts'
 import {
+  cancelScheduled,
   chatEvents,
   exportHistory,
   fetchMessageMedia,
@@ -12,6 +13,7 @@ import {
   listChats,
   listMessages,
   listPhotos,
+  listScheduled,
   listStatuses,
   loadEarlier,
   loadProfile,
@@ -23,6 +25,7 @@ import {
   postStatus,
   reportChat,
   runCommand,
+  scheduleMessage,
   searchMessages,
   sendBlast,
   sendChatFile,
@@ -54,6 +57,7 @@ export function snapshot() {
     ...getState(),
     chats,
     messagesByContact,
+    scheduled: listScheduled(),
   }
 }
 
@@ -198,6 +202,24 @@ export function registerChatHandlers(socket: ClientSocket) {
   })
 
   // A message arrived in the chat that is open on the screen: it's read, not unread.
+  socket.on('schedule', async ({ contactIds, text, at }: { contactIds?: string[]; text?: string; at?: number }, ack) => {
+    try {
+      const items = await scheduleMessage(contactIds ?? [], text ?? '', Number(at))
+      ack?.({ ok: true, scheduled: items })
+    } catch (error) {
+      ack?.({ ok: false, error: errorText(error, t('Não deu para agendar')) })
+    }
+  })
+
+  socket.on('schedule:cancel', async ({ id }: { id?: string }, ack) => {
+    try {
+      await cancelScheduled(id ?? '')
+      ack?.({ ok: true })
+    } catch (error) {
+      ack?.({ ok: false, error: errorText(error, t('Não deu para cancelar')) })
+    }
+  })
+
   socket.on('read-chat', ({ contactId }: { contactId?: string }) => {
     if (contactId) void markRead(contactId)
   })
@@ -381,4 +403,5 @@ export function forwardChatEvents(broadcast: (event: string, data?: unknown) => 
   chatEvents.on('message', (message) => broadcast('message', message))
   chatEvents.on('messages-sync', () => broadcast('snapshot', snapshot()))
   chatEvents.on('blast:progress', (progress) => broadcast('blast:progress', progress))
+  chatEvents.on('scheduled', (items) => broadcast('scheduled', items))
 }

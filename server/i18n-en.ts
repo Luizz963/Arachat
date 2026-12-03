@@ -197,4 +197,13 @@ export const EN: Record<string, string> = {
   'Abrir {who}': 'Open {who}',
   'Preparei isso para você confirmar.': 'I prepared this for you to confirm.',
   'Não consegui uma resposta. Tente de novo com outras palavras.': "I couldn't get an answer. Try again with other words.",
+  // ---- scheduled messages ----
+  'Agendar para {who}, {when}: “{text}”': 'Schedule for {who}, {when}: “{text}”',
+  'Mensagem vazia: nada foi agendado': 'Empty message: nothing was scheduled',
+  'Diga para quem': 'Say who to send it to',
+  'Escolha um horário no futuro': 'Pick a time in the future',
+  'Dá para agendar até 30 dias para frente': 'You can schedule up to 30 days ahead',
+  'Essa mensagem agendada não existe mais': 'That scheduled message no longer exists',
+  'Não deu para agendar': "Couldn't schedule it",
+  'Não deu para cancelar': "Couldn't cancel it",
 }

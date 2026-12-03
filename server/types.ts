@@ -159,3 +159,11 @@ export type CommandFile = {
   mimetype: string
   data: string
 }
+
+/** A message waiting to be sent at `at` (ms). */
+export type ScheduledMessage = {
+  id: string
+  contactId: string
+  text: string
+  at: number
+}

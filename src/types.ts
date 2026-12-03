@@ -175,3 +175,11 @@ export type BlastProgress = {
   index: number
   total: number
 }
+
+/** A message waiting to be sent at `at` (ms). Same as server/types.ts. */
+export type ScheduledMessage = {
+  id: string
+  contactId: string
+  text: string
+  at: number
+}

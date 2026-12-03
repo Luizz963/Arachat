@@ -6,6 +6,8 @@ import { answerQuestion, instantAnswer, pendingDigest, suggestReply, summarizeCh
 import { request, socket } from '../api'
 import { LOCAL_NOTES, assistantHelp, fold, looseContacts, messageMentions, type ParsedCommand } from '../commands'
 import { parseRequest } from '../commands-en'
+import { parseSchedule } from '../schedule'
+import { describeWhen } from '../../server/when.ts'
 import { language, t } from '../i18n'
 import { usePhone } from '../layout'
 import { Spider } from '../Spider'
@@ -81,7 +83,7 @@ function detectAction(action: CommandAction, input: string, file: CommandFile | 
 
 /** What the AI agent (server/agent-loop.ts) sends back: its answer, what it read, and its plan. */
 type AgentStep = { kind: 'list' | 'read' | 'search'; text: string }
-type AgentAction = { action: string; contactIds: string[]; text: string; label: string }
+type AgentAction = { action: string; contactIds: string[]; text: string; label: string; at?: number }
 type AgentReply = { answer: string; steps: AgentStep[]; actions: AgentAction[] }
 
 /** The app command for each change the agent can plan. "open" is not here: it runs without a confirmation. */
@@ -127,6 +129,7 @@ export function CommandChat() {
     groupAction,
     ensureThread,
     askConfirm,
+    scheduleMessage,
     loadStatuses,
     postStatus,
     lockApp,
@@ -506,7 +509,7 @@ export function CommandChat() {
   function applyAgent(said: string, reply: AgentReply) {
     const known = (id: string) => contacts.some((contact) => contact.id === id)
     const actions = reply.actions.filter((item) => item.contactIds.length > 0 && item.contactIds.every(known))
-    const changes = actions.filter((item) => item.action in AGENT_COMMANDS)
+    const changes = actions.filter((item) => item.action in AGENT_COMMANDS || (item.action === 'schedule' && Boolean(item.at)))
     const ids = [...new Set(actions.flatMap((item) => item.contactIds))].slice(0, 4)
     noteCommand(said, reply.answer, ids, reply.steps.map((step) => step.text))
     const opened = actions.filter((item) => item.action === 'open').at(-1)?.contactIds[0]
@@ -518,9 +521,23 @@ export function CommandChat() {
     const plan = changes.length === 1 ? changes[0]!.label : changes.map((item, index) => `${index + 1}. ${item.label}`).join('\n')
     askConfirm(`${t('A Fofa preparou isto:')}\n${plan}`, async () => {
       for (const item of changes) {
+        if (item.action === 'schedule') {
+          await scheduleNow(said, item.contactIds, item.text, item.at!)
+          continue
+        }
         await runCommand({ type: AGENT_COMMANDS[item.action]!, contactIds: item.contactIds, text: item.text, said, quiet: true, confirmed: true })
       }
     })
+  }
+
+  /** Schedules after the confirmation, and says how it went in the Assistant. */
+  async function scheduleNow(said: string, contactIds: string[], text: string, at: number) {
+    try {
+      await scheduleMessage(contactIds, text, at)
+      noteCommand(said, t('Agendado para {when}. Dá para cancelar na conversa, acima da caixa de mensagem.', { when: describeWhen(at, language()) }), contactIds)
+    } catch (caught) {
+      noteCommand(said, caught instanceof Error ? caught.message : t('Não deu para agendar'), contactIds)
+    }
   }
 
   async function replyAsChat(template: string) {
@@ -608,6 +625,21 @@ export function CommandChat() {
       } finally {
         setThinking(null)
       }
+    }
+    // "agenda bom dia pra Ana amanhã às 8h": confirmed first, like a message sent now.
+    const planned = action === 'text' && !file && !selected.length ? parseSchedule(template, contacts) : null
+    if (planned) {
+      setInput('')
+      setError('')
+      setOpenPicker(false)
+      if ('error' in planned) {
+        noteCommand(template, planned.error, [])
+        return
+      }
+      const who = planned.contactIds.map((id) => contacts.find((contact) => contact.id === id)?.name ?? id).join(', ')
+      const when = describeWhen(planned.at, language())
+      askConfirm(t('Agendar para {who}, {when}: “{text}”', { who, when, text: planned.text }), () => scheduleNow(template, planned.contactIds, planned.text, planned.at))
+      return
     }
     const parsed = parseRequest(template, contacts)
     const unrecognized = Boolean(template) && !parsed && !selected.length

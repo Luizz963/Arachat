@@ -3,6 +3,7 @@ import { setChatLanguage, startChats } from '../../server/chats.ts'
 import { forwardChatEvents, registerChatHandlers, type ClientSocket } from '../../server/handlers.ts'
 import type { Lang } from '../../server/i18n.ts'
 import { readCompletion, runAgent, type AgentInput, type CallModel } from '../../server/agent-loop.ts'
+import { aiReplies } from '../../server/replies.ts'
 import { t } from '../i18n'
 
 /**
@@ -172,6 +173,14 @@ export function createDemoSocket(lang: Lang, options: DemoOptions = {}) {
     try {
       const result = await runAgent(input, geminiModel(key, options.fetcher), (step) => socket.deliver('agent:step', step))
       ack?.({ ok: true, result })
+    } catch (error) {
+      ack?.({ ok: false, error: error instanceof Error ? error.message : t('O modelo não respondeu') })
+    }
+  })
+  socket.server.on('suggest-replies', async ({ contactId }: { contactId?: string }, ack?: Ack) => {
+    if (!aiOn || !key) return ack?.({ ok: false, missing: true, error: t('Sem modelo configurado') })
+    try {
+      ack?.({ ok: true, replies: await aiReplies(String(contactId || ''), geminiModel(key, options.fetcher)) })
     } catch (error) {
       ack?.({ ok: false, error: error instanceof Error ? error.message : t('O modelo não respondeu') })
     }

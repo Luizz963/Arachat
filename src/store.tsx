@@ -25,6 +25,7 @@ import type {
   ConnectionState,
   Contact,
   Poll,
+  ScheduledMessage,
 } from './types'
 
 type Store = {
@@ -85,6 +86,11 @@ type Store = {
   loadProfile: (id: string) => Promise<ChatProfile>
   sendInChat: (text: string, mentions?: string[]) => Promise<void>
   sendBlast: (contactIds: string[], template: string) => Promise<void>
+  /** Messages waiting to go out, soonest first. */
+  scheduled: ScheduledMessage[]
+  /** Throws with the server's reason when it can't be scheduled. */
+  scheduleMessage: (contactIds: string[], text: string, at: number) => Promise<void>
+  cancelScheduled: (id: string) => Promise<void>
   pickedIds: string[]
   setPickedIds: (ids: string[] | ((current: string[]) => string[])) => void
   replyTo: { id: string; preview: string } | null
@@ -144,6 +150,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   activeIdRef.current = activeContactId
   const [commandMessages, setCommandMessages] = useState<CommandMessage[]>(() => loadCommandLog())
   const [blasting, setBlasting] = useState(false)
+  const [scheduled, setScheduled] = useState<ScheduledMessage[]>([])
   const [uiRequest, setUiRequest] = useState<Store['uiRequest']>(null)
   const [browseRequest, setBrowseRequest] = useState<Store['browseRequest']>(null)
   const [pickedIds, setPickedIds] = useState<string[]>([])
@@ -186,10 +193,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       me: ConnectionState['me']
       chats: Contact[]
       messagesByContact: Record<string, ChatMessage[]>
+      scheduled?: ScheduledMessage[]
     }) {
       applyState(payload)
       setContacts(payload.chats)
       setMessagesByContact(payload.messagesByContact)
+      setScheduled(payload.scheduled ?? [])
       setActiveContactIdState((current) => current ?? payload.chats[0]?.id ?? null)
     }
 
@@ -259,6 +268,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return next
       })
     })
+    socket.on('scheduled', (items: ScheduledMessage[]) => setScheduled(items ?? []))
     socket.on('blast:progress', (progress: BlastProgress) => {
       setCommandMessages((prev) => [
         ...prev,
@@ -284,6 +294,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       socket.off('message')
       socket.off('thread')
       socket.off('blast:progress')
+      socket.off('scheduled')
     }
   }, [])
 
@@ -840,6 +851,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSession(next)
   }, [])
 
+  const scheduleMessage = useCallback(async (contactIds: string[], text: string, at: number) => {
+    const res = await request<{ ok?: boolean }>('schedule', { contactIds, text, at }, 15_000)
+    if (!res.ok) throw new Error(res.error || t('Não deu para agendar'))
+  }, [])
+
+  const cancelScheduled = useCallback(async (id: string) => {
+    const res = await request<{ ok?: boolean }>('schedule:cancel', { id }, 15_000)
+    if (!res.ok) throw new Error(res.error || t('Não deu para cancelar'))
+  }, [])
+
   const logout = useCallback(() => {
     socket.emit('logout')
     clearSession()
@@ -912,6 +933,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       loadProfile,
       sendInChat,
       sendBlast,
+      scheduled,
+      scheduleMessage,
+      cancelScheduled,
       runCommand,
       logout,
       session,
@@ -976,6 +1000,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       loadProfile,
       sendInChat,
       sendBlast,
+      scheduled,
+      scheduleMessage,
+      cancelScheduled,
       runCommand,
       logout,
       session,

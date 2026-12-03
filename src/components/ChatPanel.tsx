@@ -3,6 +3,7 @@ import { colorFor, initialsOf } from '../format'
 import {
   AttachIcon,
   BackIcon,
+  ClockIcon,
   CloseIcon,
   ContactCardIcon,
   DotsIcon,
@@ -18,7 +19,8 @@ import {
   VideoIcon,
 } from '../icons'
 import { startOfToday } from '../assist'
-import { t } from '../i18n'
+import { language, t } from '../i18n'
+import { describeWhen } from '../../server/when.ts'
 import { LOCAL_NOTES } from '../commands'
 import { chatExportHtml, downloadBlob } from '../exportChat'
 import { fileFromMedia } from '../messageText'
@@ -27,7 +29,9 @@ import { loadDrafts, saveDrafts, savedPin } from '../local'
 import { HangingSpider, WebLoader, shake } from '../Spider'
 import { useStore } from '../store'
 import { replyPreview } from '../messageActions'
+import { useAiSettings } from './AiSettings'
 import { Avatar } from './Avatar'
+import { ScheduledList, SchedulePicker, SmartReplies } from './ComposerExtras'
 import { ChatRow } from './ChatRow'
 import { InfoPanel } from './InfoPanel'
 import { MessageBubble } from './MessageBubble'
@@ -103,7 +107,13 @@ export function ChatPanel() {
     sendTyping,
     phoneView,
     phoneBack,
+    scheduled,
+    scheduleMessage,
+    cancelScheduled,
   } = useStore()
+  const [aiSettings] = useAiSettings()
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+  const composerInput = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
@@ -158,6 +168,11 @@ export function ChatPanel() {
   const visibleThread = thread
   // Messages that arrive after the chat was opened slide in; the ones already there don't.
   const openedAt = useMemo(() => Date.now(), [active?.id])
+  // A note about one chat (scheduled, copied, canceled) does not follow you to the next chat.
+  useEffect(() => {
+    setScheduleOpen(false)
+    setInfoNote('')
+  }, [active?.id])
   const pinGate = useRef<HTMLFormElement>(null)
   const matches = useMemo(() => {
     const needle = threadQuery.trim().toLowerCase()
@@ -506,6 +521,21 @@ export function ChatPanel() {
         setDraft((current) => current || text)
         setMentions((current) => (current.length ? current : tagged))
       }
+    }
+  }
+
+  /** The clock menu: the text in the box goes out at `at` instead of now. */
+  async function scheduleDraft(at: number) {
+    if (!active || !draft.trim()) return
+    setScheduleOpen(false)
+    setAttachError('')
+    try {
+      await scheduleMessage([active.id], draft.trim(), at)
+      setDraft('')
+      setMentions([])
+      setInfoNote(t('Mensagem agendada para {when}.', { when: describeWhen(at, language()) }))
+    } catch (error) {
+      setAttachError(error instanceof Error ? error.message : t('Não deu para agendar'))
     }
   }
 
@@ -1078,6 +1108,26 @@ export function ChatPanel() {
                   ))}
                 </div>
               ) : null}
+              <ScheduledList
+                items={scheduled.filter((item) => item.contactId === active.id)}
+                onCancel={(id) =>
+                  void cancelScheduled(id)
+                    .then(() => setInfoNote(t('Mensagem agendada cancelada.')))
+                    .catch((error: unknown) => setAttachError(error instanceof Error ? error.message : t('Não deu para cancelar')))
+                }
+              />
+              {!draft.trim() && !replyTo && !selecting ? (
+                <SmartReplies
+                  chatId={active.id}
+                  thread={thread}
+                  aiReady={Boolean(aiSettings?.ready)}
+                  onPick={(text) => {
+                    setDraft(text)
+                    composerInput.current?.focus()
+                  }}
+                />
+              ) : null}
+              {scheduleOpen && draft.trim() ? <SchedulePicker onPick={(at) => void scheduleDraft(at)} onClose={() => setScheduleOpen(false)} /> : null}
               {infoNote ? <p className="composer-note">{infoNote}</p> : null}
               {callNote ? (
                 <div className="call-note">
@@ -1233,12 +1283,29 @@ export function ChatPanel() {
                     }}
                   />
                   <input
+                    ref={composerInput}
                     className="composer-input"
                     aria-label={t('Mensagem')}
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     placeholder={replyTo ? t('Escreva a resposta') : t('Mensagem')}
                   />
+                  {draft.trim() && !replyTo ? (
+                    <button
+                      type="button"
+                      className={`icon-btn ${scheduleOpen ? 'is-on' : ''}`}
+                      aria-label={t('Agendar mensagem')}
+                      title={t('Agendar mensagem')}
+                      aria-expanded={scheduleOpen}
+                      onClick={() => {
+                        setAttachOpen(false)
+                        setEmojiOpen(false)
+                        setScheduleOpen((open) => !open)
+                      }}
+                    >
+                      <ClockIcon />
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className={`icon-btn ${emojiOpen ? 'is-on' : ''}`}

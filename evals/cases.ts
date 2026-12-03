@@ -12,7 +12,7 @@
 //   g_faculdade (Grupo da Faculdade / College Group)
 
 /** What the Assistant can change. "open" only opens a chat on the screen. */
-export type Action = 'send' | 'reply' | 'react' | 'poll' | 'group' | 'mute' | 'unmute' | 'archive' | 'unarchive' | 'pin' | 'unpin' | 'open'
+export type Action = 'send' | 'schedule' | 'reply' | 'react' | 'poll' | 'group' | 'mute' | 'unmute' | 'archive' | 'unarchive' | 'pin' | 'unpin' | 'open'
 
 /**
  * Words the text must contain: every group must match, and a group matches when any of its
