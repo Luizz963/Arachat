@@ -2,6 +2,7 @@ import type { Socket } from 'socket.io-client'
 import { setChatLanguage, startChats } from '../../server/chats.ts'
 import { forwardChatEvents, registerChatHandlers, type ClientSocket } from '../../server/handlers.ts'
 import type { Lang } from '../../server/i18n.ts'
+import { readCompletion, runAgent, type AgentInput, type CallModel } from '../../server/agent-loop.ts'
 import { t } from '../i18n'
 
 /**
@@ -10,7 +11,12 @@ import { t } from '../i18n'
  * The app talks to this object exactly as it talks to Socket.IO. Behind it, the same handlers the
  * real server uses (server/handlers.ts) answer with the same invented chats. Every message is
  * copied and arrives a little later, like over a real network, so the app can't tell the
- * difference. The AI stays off: it needs a key and a server.
+ * difference.
+ *
+ * The AI: GitHub Pages can't keep a key, so when the demo is built with VITE_AI_PROXY_URL the agent
+ * asks Gemini through a small Worker (proxy/worker.ts) that holds the key and counts the calls.
+ * The agent itself (server/agent-loop.ts) runs here, in the page, on the invented chats. When the
+ * Worker says no (limit for today, Gemini busy), the Assistant answers with its own rules.
  */
 
 type Handler = (...args: any[]) => void
@@ -20,6 +26,31 @@ type Ack = (response: unknown) => void
 const LATENCY_MS = 30
 
 const AI_OFF = { provider: 'off', model: '', baseUrl: '', hasKey: false, keyHint: '', ready: false }
+const AI_DEMO = { provider: 'gemini', model: 'gemini-3.5-flash-lite', baseUrl: '', hasKey: true, keyHint: 'demo', ready: true }
+
+/** The model, through the demo's Worker. Its answer is the same format as OpenAI's. */
+export function proxyModel(url: string, fetcher: typeof fetch = fetch): CallModel {
+  return async (messages, tools) => {
+    const res = await fetcher(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messages, ...(tools.length ? { tools } : {}) }),
+    })
+    const body = (await res.json().catch(() => ({}))) as { error?: string; limit?: string }
+    if (res.status === 429) throw new LimitError(body.limit || 'busy')
+    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`)
+    return readCompletion(body)
+  }
+}
+
+/** The Worker said no for now: the rules answer instead. */
+export class LimitError extends Error {
+  readonly limit: string
+  constructor(limit: string) {
+    super(`AI limit: ${limit}`)
+    this.limit = limit
+  }
+}
 
 /** What the network does to data: a deep copy, so the page and the "server" never share objects. */
 function wire<T>(value: T): T {
@@ -107,7 +138,14 @@ class DemoSocket {
   }
 }
 
-export function createDemoSocket(lang: Lang) {
+export type DemoOptions = {
+  /** The Worker's address (VITE_AI_PROXY_URL). Without it the AI is off. */
+  aiProxyUrl?: string
+  /** Tests only: instead of the real fetch. */
+  fetcher?: typeof fetch
+}
+
+export function createDemoSocket(lang: Lang, options: DemoOptions = {}) {
   // Before the chats start, so the invented people talk in the visitor's language.
   setChatLanguage(lang)
   const socket = new DemoSocket()
@@ -115,11 +153,35 @@ export function createDemoSocket(lang: Lang) {
   registerChatHandlers(socket.server)
   forwardChatEvents((event, data) => socket.deliver(event, data))
 
-  // The AI needs a key and a server, so the demo answers as "Sem IA".
-  socket.server.on('agent', (_context: unknown, ack?: Ack) => ack?.({ ok: false, missing: true, error: t('Sem modelo configurado') }))
-  socket.server.on('ai-settings:get', (ack?: Ack) => ack?.({ ok: true, settings: AI_OFF }))
-  socket.server.on('ai-settings:save', (_input: unknown, ack?: Ack) => ack?.({ ok: false, error: aiOffNote }))
-  socket.server.on('ai-settings:test', (_input: unknown, ack?: Ack) => ack?.({ ok: false, error: aiOffNote }))
+  // With the Worker, the AI is on (visitors may turn it off and on again); without it, "Sem IA".
+  const model = options.aiProxyUrl ? proxyModel(options.aiProxyUrl, options.fetcher) : null
+  let aiOn = Boolean(model)
+  const view = () => (aiOn ? AI_DEMO : AI_OFF)
+  const aiDemoNote = t('Na demonstração online a IA é um Gemini com limite por dia. Para usar a sua própria chave, rode o Arachat no seu computador.')
+  const note = model ? aiDemoNote : aiOffNote
+
+  socket.server.on('agent', async (input: AgentInput, ack?: Ack) => {
+    if (!model || !aiOn) return ack?.({ ok: false, missing: true, error: t('Sem modelo configurado') })
+    try {
+      const result = await runAgent(input, model, (step) => socket.deliver('agent:step', step))
+      ack?.({ ok: true, result })
+    } catch (error) {
+      // A limit or a network problem: "missing" makes the Assistant use its rules, without an error.
+      console.warn('[arachat demo] IA', error instanceof Error ? error.message : error)
+      ack?.({ ok: false, missing: true, error: t('O modelo não respondeu') })
+    }
+  })
+  socket.server.on('ai-settings:get', (ack?: Ack) => ack?.({ ok: true, settings: view() }))
+  socket.server.on('ai-settings:save', (input: { provider?: string } | undefined, ack?: Ack) => {
+    const wanted = input?.provider
+    if (model && (wanted === 'off' || wanted === 'gemini')) {
+      aiOn = wanted === 'gemini'
+      socket.deliver('ai-settings', view())
+      return ack?.({ ok: true, settings: view() })
+    }
+    ack?.({ ok: false, error: note })
+  })
+  socket.server.on('ai-settings:test', (_input: unknown, ack?: Ack) => ack?.(model && aiOn ? { ok: true, model: AI_DEMO.model } : { ok: false, error: note }))
 
   socket.connect()
   void startChats()

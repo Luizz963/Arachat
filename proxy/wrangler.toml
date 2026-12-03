@@ -1,0 +1,21 @@
+# The demo's AI (proxy/worker.ts) on Cloudflare Workers. How to publish it: proxy/README.md.
+name = "arachat-ai"
+main = "worker.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Only the demo may call. Add "http://localhost:5173" here while testing `npm run dev:demo`.
+ALLOWED_ORIGINS = "https://luizz963.github.io"
+MODEL = "gemini-3.5-flash-lite"
+# One request to the Assistant is about 2-3 model calls: 60 is about 20-25 requests per visitor a day.
+PER_VISITOR = "60"
+# For everyone together, under the free tier's daily limit.
+PER_DAY = "800"
+
+[[durable_objects.bindings]]
+name = "LIMITS"
+class_name = "Limits"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Limits"]

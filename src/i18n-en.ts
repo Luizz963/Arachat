@@ -89,6 +89,10 @@ export const EN: Record<string, string> = {
   Demonstração: 'Demo',
   'Conversas inventadas: tudo roda no seu navegador e nada é enviado. Experimente “manda oi pra Ana” no Assistente.':
     'Invented chats: everything runs in your browser and nothing is sent. Try “send hi to Ana” in the Assistant.',
+  'Conversas inventadas, no seu navegador. O Assistente usa o Google Gemini: não escreva dados pessoais. Experimente “vê o que o Bruno perguntou e responde que topo”.':
+    'Invented chats, in your browser. The Assistant uses Google Gemini: don’t type personal information. Try “see what Bruno asked and say I’m in”.',
+  'Na demonstração online a IA é um Gemini com limite por dia. Para usar a sua própria chave, rode o Arachat no seu computador.':
+    'In the online demo the AI is a Gemini with a daily limit. To use your own key, run Arachat on your computer.',
   'Ver o código no GitHub': 'See the code on GitHub',
   'Nova conversa': 'New chat',
   'Número inválido': 'Invalid number',

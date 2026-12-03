@@ -125,3 +125,47 @@ test('the saved profile is applied even when the app sends it without waiting fo
   socket.emit('auth:profile', { name: 'Sem Resposta' })
   assert.equal((await state).me.name, 'Sem Resposta')
 })
+
+test('with the Worker set, the agent runs in the page and a limit falls back to the rules', async () => {
+  const sent: { messages: { role: string; content: unknown }[]; tools?: unknown[] }[] = []
+  let status = 200
+  const fetcher = (async (_url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body))
+    sent.push(body)
+    if (status !== 200) return new Response(JSON.stringify({ error: 'limit', limit: 'visitor' }), { status })
+    const first = sent.length % 2 === 1
+    const message = first
+      ? { role: 'assistant', content: null, tool_calls: [{ id: 'a', type: 'function', function: { name: 'read_chat', arguments: '{"chat":"Bruno"}' } }] }
+      : { role: 'assistant', content: 'O Bruno quer jogar bola sábado.' }
+    return new Response(JSON.stringify({ choices: [{ message }] }), { status: 200 })
+  }) as unknown as typeof fetch
+  const withAi = createDemoSocket('pt', { aiProxyUrl: 'https://ai.example/chat', fetcher })
+  const askAi = <T,>(event: string, payload?: unknown) =>
+    new Promise<T>((resolve, reject) => {
+      const done = (error: Error | null, response: T) => (error ? reject(error) : resolve(response))
+      if (payload === undefined) withAi.timeout(5000).emit(event, done)
+      else withAi.timeout(5000).emit(event, payload, done)
+    })
+
+  const settings = await askAi<{ settings: { provider: string; ready: boolean } }>('ai-settings:get')
+  assert.deepEqual([settings.settings.provider, settings.settings.ready], ['gemini', true])
+
+  const steps: string[] = []
+  withAi.on('agent:step', (step: { text: string }) => steps.push(step.text))
+  const answer = await askAi<{ ok: boolean; result: { answer: string; steps: { text: string }[] } }>('agent', { text: 'o que o Bruno quer?' })
+  assert.equal(answer.ok, true)
+  assert.equal(answer.result.answer, 'O Bruno quer jogar bola sábado.')
+  assert.deepEqual(steps, ['Li a conversa com Bruno'])
+  // The Worker gets the agent's instructions and tools; the second call carries what was read.
+  assert.match(String(sent[0]!.messages[0]!.content), /^You are Fofa/)
+  assert.ok(sent[0]!.tools?.length)
+  assert.match(JSON.stringify(sent[1]!.messages), /Bora jogar bola/)
+
+  status = 429
+  const limited = await askAi<{ ok: boolean; missing?: boolean }>('agent', { text: 'o que o Bruno quer?' })
+  assert.equal(limited.missing, true)
+
+  const off = await askAi<{ ok: boolean; settings: { ready: boolean } }>('ai-settings:save', { provider: 'off' })
+  assert.equal(off.settings.ready, false)
+  assert.equal((await askAi<{ missing?: boolean }>('agent', { text: 'oi' })).missing, true)
+})

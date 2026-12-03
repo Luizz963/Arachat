@@ -3,10 +3,12 @@ import { language, t } from './i18n'
 
 /** The online demo (`--mode demo`): invented chats running inside the page, no server needed. */
 export const DEMO = import.meta.env.MODE === 'demo'
+/** The demo's AI Worker (proxy/worker.ts), set in .env.demo. Without it the demo has no AI. */
+export const DEMO_AI = DEMO ? String(import.meta.env.VITE_AI_PROXY_URL || '') : ''
 
 // The demo code is only loaded (and only bundled) in demo mode.
 export const socket: Socket = DEMO
-  ? (await import('./demo/socket')).createDemoSocket(language())
+  ? (await import('./demo/socket')).createDemoSocket(language(), { aiProxyUrl: DEMO_AI })
   : io('http://127.0.0.1:3001', {
       transports: ['websocket', 'polling'],
       autoConnect: true,
