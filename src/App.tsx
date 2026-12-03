@@ -3,7 +3,7 @@ import { CommandChat } from './components/CommandChat'
 import { ChatPanel } from './components/ChatPanel'
 import { Login } from './components/Login'
 import { PetSpider, shake, stillMotion, type SpiderHandle } from './Spider'
-import { DEMO, DEMO_AI } from './api'
+import { DEMO } from './api'
 import { t } from './i18n'
 import { LanguageSwitch } from './components/LanguageSwitch'
 import { usePhone } from './layout'
@@ -114,11 +114,7 @@ function DemoBanner() {
   return (
     <p className="demo-banner">
       <strong>{t('Demonstração')}</strong>
-      <span>
-        {DEMO_AI
-          ? t('Conversas inventadas, no seu navegador. O Assistente usa o Google Gemini: não escreva dados pessoais. Experimente “vê o que o Bruno perguntou e responde que topo”.')
-          : t('Conversas inventadas: tudo roda no seu navegador e nada é enviado. Experimente “manda oi pra Ana” no Assistente.')}
-      </span>
+      <span>{t('Conversas inventadas, tudo no seu navegador. Experimente “manda oi pra Ana” no Assistente, ou ligue a IA com a sua própria chave do Gemini.')}</span>
       <a href="https://github.com/Luizz963/Arachat" target="_blank" rel="noreferrer noopener">
         {t('Ver o código no GitHub')}
       </a>

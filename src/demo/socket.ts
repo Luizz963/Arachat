@@ -13,10 +13,9 @@ import { t } from '../i18n'
  * copied and arrives a little later, like over a real network, so the app can't tell the
  * difference.
  *
- * The AI: GitHub Pages can't keep a key, so when the demo is built with VITE_AI_PROXY_URL the agent
- * asks Gemini through a small Worker (proxy/worker.ts) that holds the key and counts the calls.
- * The agent itself (server/agent-loop.ts) runs here, in the page, on the invented chats. When the
- * Worker says no (limit for today, Gemini busy), the Assistant answers with its own rules.
+ * The AI: the demo has no key of its own. A visitor can paste THEIR OWN Gemini key in the AI
+ * settings: it is kept only in this browser tab (sessionStorage) and the agent
+ * (server/agent-loop.ts) runs here, calling Google directly from the visitor's browser.
  */
 
 type Handler = (...args: any[]) => void
@@ -26,30 +25,40 @@ type Ack = (response: unknown) => void
 const LATENCY_MS = 30
 
 const AI_OFF = { provider: 'off', model: '', baseUrl: '', hasKey: false, keyHint: '', ready: false }
-const AI_DEMO = { provider: 'gemini', model: 'gemini-3.5-flash-lite', baseUrl: '', hasKey: true, keyHint: 'demo', ready: true }
+const GEMINI_CHAT = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+/** Same models as the server (server/ai-settings.ts, which can't be loaded in a browser). */
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash']
+const KEY_SLOT = 'arachat-demo-gemini-key'
 
-/** The model, through the demo's Worker. Its answer is the same format as OpenAI's. */
-export function proxyModel(url: string, fetcher: typeof fetch = fetch): CallModel {
+/** Gemini with the visitor's key, straight from the browser. Busy → the next model. */
+export function geminiModel(key: string, fetcher: typeof fetch = (...args) => fetch(...args)): CallModel {
   return async (messages, tools) => {
-    const res = await fetcher(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages, ...(tools.length ? { tools } : {}) }),
-    })
-    const body = (await res.json().catch(() => ({}))) as { error?: string; limit?: string }
-    if (res.status === 429) throw new LimitError(body.limit || 'busy')
-    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`)
-    return readCompletion(body)
+    let last = ''
+    for (const model of GEMINI_MODELS) {
+      const res = await fetcher(GEMINI_CHAT, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model, temperature: 0, messages, ...(tools.length ? { tools, tool_choice: 'auto' } : {}) }),
+      })
+      const body: unknown = await res.json().catch(() => ({}))
+      if (res.ok) return readCompletion(body)
+      // Google sends errors as { error } or [{ error }].
+      const error = (Array.isArray(body) ? body[0] : body) as { error?: { message?: string } } | undefined
+      last = error?.error?.message || `HTTP ${res.status}`
+      if (res.status !== 429 && res.status !== 503) break
+    }
+    throw new Error(last)
   }
 }
 
-/** The Worker said no for now: the rules answer instead. */
-export class LimitError extends Error {
-  readonly limit: string
-  constructor(limit: string) {
-    super(`AI limit: ${limit}`)
-    this.limit = limit
-  }
+/** The visitor's key lives only in this tab: it goes when the tab is closed. */
+const tabStorage = {
+  get: () => (typeof sessionStorage === 'undefined' ? '' : sessionStorage.getItem(KEY_SLOT) || ''),
+  set: (key: string) => {
+    if (typeof sessionStorage === 'undefined') return
+    if (key) sessionStorage.setItem(KEY_SLOT, key)
+    else sessionStorage.removeItem(KEY_SLOT)
+  },
 }
 
 /** What the network does to data: a deep copy, so the page and the "server" never share objects. */
@@ -139,8 +148,6 @@ class DemoSocket {
 }
 
 export type DemoOptions = {
-  /** The Worker's address (VITE_AI_PROXY_URL). Without it the AI is off. */
-  aiProxyUrl?: string
   /** Tests only: instead of the real fetch. */
   fetcher?: typeof fetch
 }
@@ -149,39 +156,55 @@ export function createDemoSocket(lang: Lang, options: DemoOptions = {}) {
   // Before the chats start, so the invented people talk in the visitor's language.
   setChatLanguage(lang)
   const socket = new DemoSocket()
-  const aiOffNote = t('Na demonstração online a IA fica desligada. Rode o Arachat no seu computador para usar Gemini, Ollama ou outro serviço.')
   registerChatHandlers(socket.server)
   forwardChatEvents((event, data) => socket.deliver(event, data))
 
-  // With the Worker, the AI is on (visitors may turn it off and on again); without it, "Sem IA".
-  const model = options.aiProxyUrl ? proxyModel(options.aiProxyUrl, options.fetcher) : null
-  let aiOn = Boolean(model)
-  const view = () => (aiOn ? AI_DEMO : AI_OFF)
-  const aiDemoNote = t('Na demonstração online a IA é um Gemini com limite por dia. Para usar a sua própria chave, rode o Arachat no seu computador.')
-  const note = model ? aiDemoNote : aiOffNote
+  // No AI until the visitor gives their own Gemini key; only Gemini works from a web page.
+  let key = tabStorage.get()
+  let aiOn = Boolean(key)
+  const view = () => (aiOn && key ? { ...AI_OFF, provider: 'gemini', model: GEMINI_MODELS[0], hasKey: true, keyHint: key.slice(-4), ready: true } : { ...AI_OFF, hasKey: Boolean(key), keyHint: key.slice(-4) })
+  const onlyGemini = t('Na demonstração online só o Gemini funciona, com a sua própria chave. Para usar Ollama ou outro serviço, rode o Arachat no seu computador.')
+  type AiForm = { provider?: string; key?: string; clearKey?: boolean }
+  const keyFrom = (input: AiForm | undefined) => (input?.key ?? '').trim() || key
 
   socket.server.on('agent', async (input: AgentInput, ack?: Ack) => {
-    if (!model || !aiOn) return ack?.({ ok: false, missing: true, error: t('Sem modelo configurado') })
+    if (!aiOn || !key) return ack?.({ ok: false, missing: true, error: t('Sem modelo configurado') })
     try {
-      const result = await runAgent(input, model, (step) => socket.deliver('agent:step', step))
+      const result = await runAgent(input, geminiModel(key, options.fetcher), (step) => socket.deliver('agent:step', step))
       ack?.({ ok: true, result })
     } catch (error) {
-      // A limit or a network problem: "missing" makes the Assistant use its rules, without an error.
-      console.warn('[arachat demo] IA', error instanceof Error ? error.message : error)
-      ack?.({ ok: false, missing: true, error: t('O modelo não respondeu') })
+      ack?.({ ok: false, error: error instanceof Error ? error.message : t('O modelo não respondeu') })
     }
   })
   socket.server.on('ai-settings:get', (ack?: Ack) => ack?.({ ok: true, settings: view() }))
-  socket.server.on('ai-settings:save', (input: { provider?: string } | undefined, ack?: Ack) => {
-    const wanted = input?.provider
-    if (model && (wanted === 'off' || wanted === 'gemini')) {
-      aiOn = wanted === 'gemini'
-      socket.deliver('ai-settings', view())
-      return ack?.({ ok: true, settings: view() })
+  socket.server.on('ai-settings:save', (input: AiForm | undefined, ack?: Ack) => {
+    if (input?.clearKey) {
+      key = ''
+      aiOn = false
+    } else if (input?.provider === 'off') {
+      aiOn = false
+    } else if (input?.provider === 'gemini') {
+      if (!keyFrom(input)) return ack?.({ ok: false, error: t('Cole a sua chave do Gemini.') })
+      key = keyFrom(input)
+      aiOn = true
+    } else {
+      return ack?.({ ok: false, error: onlyGemini })
     }
-    ack?.({ ok: false, error: note })
+    tabStorage.set(key)
+    socket.deliver('ai-settings', view())
+    ack?.({ ok: true, settings: view() })
   })
-  socket.server.on('ai-settings:test', (_input: unknown, ack?: Ack) => ack?.(model && aiOn ? { ok: true, model: AI_DEMO.model } : { ok: false, error: note }))
+  socket.server.on('ai-settings:test', async (input: AiForm | undefined, ack?: Ack) => {
+    if (input?.provider !== 'gemini') return ack?.({ ok: false, error: onlyGemini })
+    const testKey = keyFrom(input)
+    if (!testKey) return ack?.({ ok: false, error: t('Cole a sua chave do Gemini.') })
+    try {
+      await geminiModel(testKey, options.fetcher)([{ role: 'user', content: 'Say OK.' }], [])
+      ack?.({ ok: true, model: GEMINI_MODELS[0] })
+    } catch (error) {
+      ack?.({ ok: false, error: error instanceof Error ? error.message : t('O modelo não respondeu') })
+    }
+  })
 
   socket.connect()
   void startChats()

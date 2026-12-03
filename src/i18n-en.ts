@@ -87,12 +87,8 @@ export const EN: Record<string, string> = {
   'Não dá para desfazer.': "This can't be undone.",
   'Isso muda suas conversas de verdade.': 'This really changes your chats.',
   Demonstração: 'Demo',
-  'Conversas inventadas: tudo roda no seu navegador e nada é enviado. Experimente “manda oi pra Ana” no Assistente.':
-    'Invented chats: everything runs in your browser and nothing is sent. Try “send hi to Ana” in the Assistant.',
-  'Conversas inventadas, no seu navegador. O Assistente usa o Google Gemini: não escreva dados pessoais. Experimente “vê o que o Bruno perguntou e responde que topo”.':
-    'Invented chats, in your browser. The Assistant uses Google Gemini: don’t type personal information. Try “see what Bruno asked and say I’m in”.',
-  'Na demonstração online a IA é um Gemini com limite por dia. Para usar a sua própria chave, rode o Arachat no seu computador.':
-    'In the online demo the AI is a Gemini with a daily limit. To use your own key, run Arachat on your computer.',
+  'Conversas inventadas, tudo no seu navegador. Experimente “manda oi pra Ana” no Assistente, ou ligue a IA com a sua própria chave do Gemini.':
+    'Invented chats, all in your browser. Try “send hi to Ana” in the Assistant, or turn on the AI with your own Gemini key.',
   'Ver o código no GitHub': 'See the code on GitHub',
   'Nova conversa': 'New chat',
   'Número inválido': 'Invalid number',
@@ -104,8 +100,9 @@ export const EN: Record<string, string> = {
   'Sem conexão com o servidor': 'No connection to the server',
   'O servidor demorou demais para responder': 'The server took too long to answer',
   'Sem modelo configurado': 'No model set up',
-  'Na demonstração online a IA fica desligada. Rode o Arachat no seu computador para usar Gemini, Ollama ou outro serviço.':
-    'The AI is off in the online demo. Run Arachat on your computer to use Gemini, Ollama or another service.',
+  'Na demonstração online só o Gemini funciona, com a sua própria chave. Para usar Ollama ou outro serviço, rode o Arachat no seu computador.':
+    'In the online demo only Gemini works, with your own key. To use Ollama or another service, run Arachat on your computer.',
+  'Cole a sua chave do Gemini.': 'Paste your Gemini key.',
 
   // ---- the spider (Spider.tsx) ----
   'Oi!': 'Hi!',
@@ -318,8 +315,8 @@ export const EN: Record<string, string> = {
   'Não deu para apagar.': "Couldn't delete.",
   'Chave apagada. A IA está desligada.': 'Key deleted. The AI is off.',
   'Inteligência artificial': 'Artificial intelligence',
-  'Os comandos normais (tipo “manda oi pra Ana”) funcionam sem IA. A IA só entra quando o app não entende o pedido.':
-    "Normal commands (like “send hi to Ana”) work without AI. The AI only steps in when the app doesn't understand a request.",
+  'Os comandos normais (tipo “manda oi pra Ana”) funcionam sem IA. Com a IA, a Fofa entende pedidos livres e com várias partes, e lê as conversas antes de agir.':
+    'Normal commands (like “send hi to Ana”) work without AI. With the AI, Fofa understands free requests with several parts, and reads the chats before acting.',
   'Qual IA usar': 'Which AI to use',
   'Endereço do serviço': "Service's address",
   'https://api.exemplo.com/v1': 'https://api.example.com/v1',
@@ -336,8 +333,10 @@ export const EN: Record<string, string> = {
   'Nome do modelo no serviço': "The model's name on the service",
   'A chave do Gemini salva será apagada ao salvar.': 'The saved Gemini key will be deleted when you save.',
   'Nada sai do seu computador.': 'Nothing leaves your computer.',
-  'A chave fica só neste computador, no arquivo .env. Quando a IA é usada, o seu pedido, os nomes dos contatos e as últimas 6 mensagens da conversa aberta vão para o serviço escolhido.':
-    'The key stays on this computer, in the .env file. When the AI is used, your request, your contacts’ names and the last 6 messages of the open chat go to the chosen service.',
+  'A chave fica só neste computador, no arquivo .env. Quando a IA é usada, o seu pedido e as conversas que a Fofa ler para responder vão para o serviço escolhido.':
+    'The key stays on this computer, in the .env file. When the AI is used, your request and the chats Fofa reads to answer go to the chosen service.',
+  'Use a SUA chave: ela fica só nesta aba do navegador e some quando você a fecha. Os pedidos vão direto do seu navegador para o Google, junto com as conversas inventadas que a Fofa ler.':
+    'Use YOUR key: it stays only in this browser tab and is gone when you close it. Requests go straight from your browser to Google, with the invented chats Fofa reads.',
   'Apagar chave': 'Delete key',
   'Testando...': 'Testing...',
   Testar: 'Test',

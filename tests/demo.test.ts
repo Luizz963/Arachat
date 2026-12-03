@@ -81,9 +81,12 @@ test('the AI is off, and the app falls back to its own rules', async () => {
   assert.equal(settings.settings.ready, false)
   const decision = await ask<{ ok: boolean; missing?: boolean }>('agent', { text: 'resume a conversa' })
   assert.equal(decision.missing, true)
-  const save = await ask<{ ok: boolean; error: string }>('ai-settings:save', { provider: 'gemini' })
-  assert.equal(save.ok, false)
-  assert.match(save.error, /demonstração/)
+  const noKey = await ask<{ ok: boolean; error: string }>('ai-settings:save', { provider: 'gemini' })
+  assert.equal(noKey.ok, false)
+  assert.match(noKey.error, /chave/)
+  const ollama = await ask<{ ok: boolean; error: string }>('ai-settings:save', { provider: 'ollama' })
+  assert.equal(ollama.ok, false)
+  assert.match(ollama.error, /demonstração/)
 })
 
 test('sign-in: number → code → profile, and my name reaches the app', async () => {
@@ -126,46 +129,52 @@ test('the saved profile is applied even when the app sends it without waiting fo
   assert.equal((await state).me.name, 'Sem Resposta')
 })
 
-test('with the Worker set, the agent runs in the page and a limit falls back to the rules', async () => {
-  const sent: { messages: { role: string; content: unknown }[]; tools?: unknown[] }[] = []
+test("with the visitor's own Gemini key, the agent runs in the page and calls Google directly", async () => {
+  const sent: { url: string; auth: string; body: { model: string; messages: { role: string; content: unknown }[]; tools?: unknown[] } }[] = []
   let status = 200
-  const fetcher = (async (_url: string, init: RequestInit) => {
+  const fetcher = (async (url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body))
-    sent.push(body)
-    if (status !== 200) return new Response(JSON.stringify({ error: 'limit', limit: 'visitor' }), { status })
-    const first = sent.length % 2 === 1
+    sent.push({ url, auth: String((init.headers as Record<string, string>).authorization), body })
+    if (status !== 200) return new Response(JSON.stringify([{ error: { message: 'API key not valid' } }]), { status })
+    const first = body.tools && !JSON.stringify(body.messages).includes('"role":"tool"')
     const message = first
       ? { role: 'assistant', content: null, tool_calls: [{ id: 'a', type: 'function', function: { name: 'read_chat', arguments: '{"chat":"Bruno"}' } }] }
       : { role: 'assistant', content: 'O Bruno quer jogar bola sábado.' }
     return new Response(JSON.stringify({ choices: [{ message }] }), { status: 200 })
   }) as unknown as typeof fetch
-  const withAi = createDemoSocket('pt', { aiProxyUrl: 'https://ai.example/chat', fetcher })
-  const askAi = <T,>(event: string, payload?: unknown) =>
+  const demo = createDemoSocket('pt', { fetcher })
+  const askDemo = <T,>(event: string, payload?: unknown) =>
     new Promise<T>((resolve, reject) => {
       const done = (error: Error | null, response: T) => (error ? reject(error) : resolve(response))
-      if (payload === undefined) withAi.timeout(5000).emit(event, done)
-      else withAi.timeout(5000).emit(event, payload, done)
+      if (payload === undefined) demo.timeout(5000).emit(event, done)
+      else demo.timeout(5000).emit(event, payload, done)
     })
 
-  const settings = await askAi<{ settings: { provider: string; ready: boolean } }>('ai-settings:get')
-  assert.deepEqual([settings.settings.provider, settings.settings.ready], ['gemini', true])
+  assert.equal((await askDemo<{ missing?: boolean }>('agent', { text: 'oi' })).missing, true)
+  const tested = await askDemo<{ ok: boolean }>('ai-settings:test', { provider: 'gemini', key: 'visitor-key-1234' })
+  assert.equal(tested.ok, true)
+  const saved = await askDemo<{ ok: boolean; settings: { provider: string; ready: boolean; keyHint: string } }>('ai-settings:save', { provider: 'gemini', key: ' visitor-key-1234 ' })
+  assert.deepEqual([saved.settings.provider, saved.settings.ready, saved.settings.keyHint], ['gemini', true, '1234'])
 
+  sent.length = 0
   const steps: string[] = []
-  withAi.on('agent:step', (step: { text: string }) => steps.push(step.text))
-  const answer = await askAi<{ ok: boolean; result: { answer: string; steps: { text: string }[] } }>('agent', { text: 'o que o Bruno quer?' })
+  demo.on('agent:step', (step: { text: string }) => steps.push(step.text))
+  const answer = await askDemo<{ ok: boolean; result: { answer: string } }>('agent', { text: 'o que o Bruno quer?' })
   assert.equal(answer.ok, true)
   assert.equal(answer.result.answer, 'O Bruno quer jogar bola sábado.')
   assert.deepEqual(steps, ['Li a conversa com Bruno'])
-  // The Worker gets the agent's instructions and tools; the second call carries what was read.
-  assert.match(String(sent[0]!.messages[0]!.content), /^You are Fofa/)
-  assert.ok(sent[0]!.tools?.length)
-  assert.match(JSON.stringify(sent[1]!.messages), /Bora jogar bola/)
+  // Straight to Google with the visitor's key; nothing else in between.
+  assert.ok(sent.every((call) => call.url.startsWith('https://generativelanguage.googleapis.com/') && call.auth === 'Bearer visitor-key-1234'))
+  assert.match(String(sent[0]!.body.messages[0]!.content), /^You are Fofa/)
+  assert.match(JSON.stringify(sent[1]!.body.messages), /Bora jogar bola/)
 
-  status = 429
-  const limited = await askAi<{ ok: boolean; missing?: boolean }>('agent', { text: 'o que o Bruno quer?' })
-  assert.equal(limited.missing, true)
+  status = 400
+  const bad = await askDemo<{ ok: boolean; error: string }>('agent', { text: 'o que o Bruno quer?' })
+  assert.equal(bad.ok, false)
+  assert.match(bad.error, /API key not valid/)
 
-  const off = await askAi<{ ok: boolean; settings: { ready: boolean } }>('ai-settings:save', { provider: 'off' })
-  assert.equal(off.settings.ready, false)
-  assert.equal((await askAi<{ missing?: boolean }>('agent', { text: 'oi' })).missing, true)
+  const off = await askDemo<{ settings: { ready: boolean; hasKey: boolean } }>('ai-settings:save', { provider: 'off' })
+  assert.deepEqual([off.settings.ready, off.settings.hasKey], [false, true])
+  const erased = await askDemo<{ settings: { hasKey: boolean } }>('ai-settings:save', { clearKey: true })
+  assert.equal(erased.settings.hasKey, false)
 })

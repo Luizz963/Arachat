@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { request, socket } from '../api'
+import { DEMO, request, socket } from '../api'
 import { t } from '../i18n'
 import { CloseIcon } from '../icons'
 
@@ -44,12 +44,14 @@ export function useAiSettings() {
   return [settings, setSettings] as const
 }
 
-const OPTIONS: { id: AiProvider; title: string; text: string }[] = [
+const ALL_OPTIONS: { id: AiProvider; title: string; text: string }[] = [
   { id: 'off', title: t('Sem IA'), text: t('Só as regras do app. Rápido, grátis, e nada sai do seu computador.') },
   { id: 'gemini', title: 'Gemini (Google)', text: t('Entende pedidos mais livres. Precisa de uma chave do Google AI Studio.') },
   { id: 'ollama', title: t('Ollama (neste computador)'), text: t('Grátis e privado. Precisa do Ollama instalado e de um computador mais forte.') },
   { id: 'custom', title: t('Outro serviço'), text: t('Qualquer serviço compatível com a API da OpenAI.') },
 ]
+// A web page can only reach Gemini, so the online demo offers just that (with the visitor's key).
+const OPTIONS = DEMO ? ALL_OPTIONS.filter((option) => option.id === 'off' || option.id === 'gemini') : ALL_OPTIONS
 
 type Note = { kind: 'ok' | 'error'; text: string } | null
 
@@ -152,7 +154,7 @@ export function AiSettingsDialog({
           </button>
         </div>
         <p className="ai-intro">
-          {t('Os comandos normais (tipo “manda oi pra Ana”) funcionam sem IA. A IA só entra quando o app não entende o pedido.')}
+          {t('Os comandos normais (tipo “manda oi pra Ana”) funcionam sem IA. Com a IA, a Fofa entende pedidos livres e com várias partes, e lê as conversas antes de agir.')}
         </p>
 
         <fieldset className="ai-options">
@@ -207,7 +209,7 @@ export function AiSettingsDialog({
           </label>
         ) : null}
 
-        {provider !== 'off' ? (
+        {provider !== 'off' && !DEMO ? (
           <label className="ai-field">
             <span>{provider === 'custom' ? t('Modelo') : t('Modelo (opcional)')}</span>
             <input
@@ -231,7 +233,9 @@ export function AiSettingsDialog({
         <p className="confirm-note">
           {provider === 'off' || provider === 'ollama'
             ? t('Nada sai do seu computador.')
-            : t('A chave fica só neste computador, no arquivo .env. Quando a IA é usada, o seu pedido, os nomes dos contatos e as últimas 6 mensagens da conversa aberta vão para o serviço escolhido.')}
+            : DEMO
+              ? t('Use a SUA chave: ela fica só nesta aba do navegador e some quando você a fecha. Os pedidos vão direto do seu navegador para o Google, junto com as conversas inventadas que a Fofa ler.')
+              : t('A chave fica só neste computador, no arquivo .env. Quando a IA é usada, o seu pedido e as conversas que a Fofa ler para responder vão para o serviço escolhido.')}
         </p>
 
         {note ? (
