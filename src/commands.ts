@@ -153,6 +153,64 @@ export function cutter(input: string) {
   }
 }
 
+export type Cutter = ReturnType<typeof cutter>
+
+/** Cuts the first form of a contact's name that `pattern` finds ("pra Ana Souza", "to Ana"). */
+export function cutName(work: Cutter, contact: Contact, pattern: (form: string) => RegExp, from = 0) {
+  for (const form of nameForms(contact)) {
+    const hit = work.cut(pattern(form), from)
+    if (hit) return hit
+  }
+  return null
+}
+
+export type NameList = {
+  /** The word before the last name: "e" in Portuguese, "and" in English. */
+  and: string
+  /** Small words allowed before each name, like "o" in "pra Ana e o Bruno". */
+  article?: string
+  /** The list only counts when its last name comes after `and`. */
+  needAnd: boolean
+}
+
+/**
+ * The rest of a list of recipients, right after the first one: ", Bruno and Pedro" in
+ * "send hi to Ana, Bruno and Pedro". Cuts those names out of `work` and returns their contacts.
+ * With `needAnd`, only names up to the last "and Name" count, so in "tell Ana, Pedro arrived"
+ * Pedro stays in the message.
+ */
+export function cutNameList(work: Cutter, from: number, contacts: Contact[], taken: Contact[], list: NameList) {
+  const article = list.article ? `(?:(?:${list.article})\\s+)?` : ''
+  const join = new RegExp(`^\\s*(?:,\\s*(?:(?:${list.and})\\s+)?|\\s+(?:${list.and})\\s+)${article}`, 'u')
+  const andWord = words(list.and)
+  const ranked = byNameLength(contacts)
+  const found: Contact[] = []
+  const ends: number[] = []
+  let keep = 0
+  let at = from
+  for (;;) {
+    const rest = work.low.slice(at)
+    const glue = join.exec(rest)
+    if (!glue) break
+    const after = rest.slice(glue[0].length)
+    let length = 0
+    const contact = ranked.find((item) => {
+      if (taken.includes(item) || found.includes(item)) return false
+      const form = nameForms(item).find((name) => new RegExp(`^${escapeRegExp(name)}${END}`, 'u').test(after))
+      length = form?.length ?? 0
+      return Boolean(form)
+    })
+    if (!contact) break
+    at += glue[0].length + length
+    found.push(contact)
+    ends.push(at)
+    if (!list.needAnd || andWord.test(glue[0])) keep = found.length
+  }
+  if (!keep) return []
+  work.cut(new RegExp(`^[\\s\\S]{${ends[keep - 1]! - from}}`, 'u'), from)
+  return found.slice(0, keep)
+}
+
 const FILLERS = [
   words('(?:(?:uma|um)\\s+)?mensagem'),
   words('dizendo|falando|avisando|perguntando'),
@@ -178,10 +236,15 @@ function stripFillers(text: string) {
   return rest
 }
 
+// "pra Ana e o Bruno", "para a Ana, o Bruno e o Pedro".
+const LIST_TO: NameList = { and: 'e', article: 'o|a|os|as', needAnd: false }
+const LIST_AFTER_VERB: NameList = { ...LIST_TO, needAnd: true }
+
 /**
  * Splits "manda oi pra Ana" into the message ("oi") and the recipients ([Ana]).
  * Only names in a "pra/pro/para Nome" phrase, right after the verb, or before a colon count as
- * recipients; every other word stays in the message exactly as typed.
+ * recipients, and so do the names listed right after them ("pra Ana, Bruno e Pedro"); every
+ * other word stays in the message exactly as typed.
  */
 function messageParts(input: string, verb: string, contacts: Contact[], extra: RegExp[] = []) {
   const colon = /:(?!\d)/.exec(input)
@@ -195,21 +258,20 @@ function messageParts(input: string, verb: string, contacts: Contact[], extra: R
   const ranked = byNameLength(contacts)
   if (verbHit) {
     for (const contact of ranked) {
-      const hit = nameForms(contact).some((form) =>
-        work.cut(new RegExp(`^\\s*(?:(?:pra|pro|para|p\\/|ao|a|o)\\s+)?${escapeRegExp(form)}${END}`, 'u'), verbHit.start),
-      )
-      if (hit) {
-        recipients.push(contact)
-        break
-      }
+      const hit = cutName(work, contact, (form) => new RegExp(`^\\s*(?:(pra|pro|para|p\\/)\\s+|(?:ao|a|o)\\s+)?${escapeRegExp(form)}${END}`, 'u'), verbHit.start)
+      if (!hit) continue
+      recipients.push(contact)
+      // "avisa Ana e Bruno que...": a list right after the verb needs its "e".
+      recipients.push(...cutNameList(work, hit.start, contacts, recipients, hit.match[1] ? LIST_TO : LIST_AFTER_VERB))
+      break
     }
   }
   for (const contact of ranked) {
     if (recipients.includes(contact)) continue
-    const hit = nameForms(contact).some((form) =>
-      work.cut(words(`(?:pra|pro|para|p\\/)\\s+(?:(?:o|a|os|as)\\s+)?${escapeRegExp(form)}`)),
-    )
-    if (hit) recipients.push(contact)
+    const hit = cutName(work, contact, (form) => words(`(?:pra|pro|para|p\\/)\\s+(?:(?:o|a|os|as)\\s+)?${escapeRegExp(form)}`))
+    if (!hit) continue
+    recipients.push(contact)
+    recipients.push(...cutNameList(work, hit.start, contacts, recipients, LIST_TO))
   }
   for (const pattern of extra) work.cut(pattern)
   return { text: stripFillers(work.raw), recipients }

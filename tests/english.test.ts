@@ -51,6 +51,15 @@ test('send: the message and who gets it', () => {
     ['say hi to André', ['André Costa'], 'hi'],
     ['send good morning', [], 'good morning'],
     ['can you send hi to Ana?', ['Ana Souza'], 'hi'],
+    // Lists of names: all of them get the message.
+    ['send happy new year, {name}! to Ana, Bruno and Pedro', ['Ana Souza', 'Bruno', 'Pedro Lima'], 'happy new year, {name}!'],
+    ['send hi to Ana and Bruno', ['Ana Souza', 'Bruno'], 'hi'],
+    ['send hi to Ana, Bruno, and Pedro', ['Ana Souza', 'Bruno', 'Pedro Lima'], 'hi'],
+    ['send hi to Ana, Bruno', ['Ana Souza', 'Bruno'], 'hi'],
+    ['tell Ana, Bruno and Pedro that dinner is ready', ['Ana Souza', 'Bruno', 'Pedro Lima'], 'dinner is ready'],
+    // Right after the verb, a list needs its "and": here Pedro is part of the message.
+    ['tell Ana, Pedro arrived', ['Ana Souza'], 'Pedro arrived'],
+    ['send hi to Ana and ask her about Pedro', ['Ana Souza'], 'hi and ask her about Pedro'],
   ]
   for (const [input, people, text] of cases) {
     const parsed = parse(input)

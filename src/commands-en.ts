@@ -8,6 +8,8 @@ import {
   END,
   PHONE,
   byNameLength,
+  cutName,
+  cutNameList,
   cutter,
   escapeRegExp,
   fold,
@@ -20,6 +22,7 @@ import {
   tidy,
   words,
   type AssistantGuide,
+  type NameList,
   type ParsedCommand,
 } from './commands'
 import { language } from './i18n'
@@ -83,10 +86,15 @@ function stripFillers(text: string) {
   return rest
 }
 
+// "to Ana, Bruno and Pedro"; right after the verb the list needs its "and" ("tell Ana, Pedro arrived").
+const LIST_TO: NameList = { and: 'and', needAnd: false }
+const LIST_AFTER_VERB: NameList = { and: 'and', needAnd: true }
+
 /**
  * Splits "send hi to Ana" into the message ("hi") and the recipients ([Ana]). Only a name right
- * after the verb ("tell Ana ..."), in a "to Name" phrase, or before a colon is a recipient;
- * every other word stays in the message as typed ("tell Pedro that Ana arrived").
+ * after the verb ("tell Ana ..."), in a "to Name" phrase, or before a colon is a recipient, and
+ * so are the names listed right after it ("to Ana, Bruno and Pedro"); every other word stays in
+ * the message as typed ("tell Pedro that Ana arrived").
  */
 function messageParts(input: string, verb: string, contacts: Contact[], extra: RegExp[] = []) {
   const colon = /:(?!\d)/.exec(input)
@@ -99,18 +107,19 @@ function messageParts(input: string, verb: string, contacts: Contact[], extra: R
   const ranked = byNameLength(contacts)
   if (verbHit) {
     for (const contact of ranked) {
-      const hit = nameForms(contact).some((form) =>
-        work.cut(new RegExp(`^\\s*(?:(?:to|for)\\s+)?${escapeRegExp(form)}${END}`, 'u'), verbHit.start),
-      )
-      if (hit) {
-        recipients.push(contact)
-        break
-      }
+      const hit = cutName(work, contact, (form) => new RegExp(`^\\s*(?:(to|for)\\s+)?${escapeRegExp(form)}${END}`, 'u'), verbHit.start)
+      if (!hit) continue
+      recipients.push(contact)
+      recipients.push(...cutNameList(work, hit.start, contacts, recipients, hit.match[1] ? LIST_TO : LIST_AFTER_VERB))
+      break
     }
   }
   for (const contact of ranked) {
     if (recipients.includes(contact)) continue
-    if (nameForms(contact).some((form) => work.cut(words(`(?:to|for)\\s+${escapeRegExp(form)}`)))) recipients.push(contact)
+    const hit = cutName(work, contact, (form) => words(`(?:to|for)\\s+${escapeRegExp(form)}`))
+    if (!hit) continue
+    recipients.push(contact)
+    recipients.push(...cutNameList(work, hit.start, contacts, recipients, LIST_TO))
   }
   for (const pattern of extra) work.cut(pattern)
   return { text: stripFillers(work.raw), recipients }

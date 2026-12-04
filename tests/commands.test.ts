@@ -61,6 +61,23 @@ test('send: a name inside the message is not a recipient', () => {
   assert.equal(parsed?.detail, 'a Ana chegou')
 })
 
+test('send: a list of names after "pra" are all recipients', () => {
+  const cases: [string, string[], string][] = [
+    ['manda feliz ano novo, {nome}! para Ana, Bruno e Pedro', ['Ana Souza', 'Bruno', 'Pedro Lima'], 'feliz ano novo, {nome}!'],
+    ['manda oi pra Ana e Bruno', ['Ana Souza', 'Bruno'], 'oi'],
+    ['manda oi para a Ana, o Bruno e o Pedro', ['Ana Souza', 'Bruno', 'Pedro Lima'], 'oi'],
+    ['manda oi pra Ana, Bruno', ['Ana Souza', 'Bruno'], 'oi'],
+    // A name after the message is still part of the message.
+    ['manda pro Bruno que a Ana e o Pedro chegaram', ['Bruno'], 'a Ana e o Pedro chegaram'],
+    ['manda oi pra Ana e diz que o Pedro chegou', ['Ana Souza'], 'oi e diz que o Pedro chegou'],
+  ]
+  for (const [input, people, text] of cases) {
+    const parsed = parse(input)
+    assert.deepEqual(names(parsed?.contactIds), people, input)
+    assert.equal(parsed?.detail, text, input)
+  }
+})
+
 test('send: no named recipient means the open chat (empty contactIds)', () => {
   const parsed = parse('manda que já estou chegando')
   assert.deepEqual(parsed?.contactIds, [])
